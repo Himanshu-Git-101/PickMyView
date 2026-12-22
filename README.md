@@ -17,16 +17,11 @@ An interactive **3D cricket stadium seat-view explorer** and **IPL 2027 ticket b
 
 <p>
   <a href="#-features">Features</a> •
-  <a href="#-stadium-gallery">Gallery</a> •
   <a href="#-architecture">Architecture</a> •
   <a href="#-quick-start">Quick Start</a> •
   <a href="#-13-built-in-stadiums">Stadiums</a> •
   <a href="#-api-reference">API</a>
 </p>
-
-<br />
-
-<img src="public/stadium-media/narendra-modi-stadium/overview.jpg" alt="Narendra Modi Stadium overview" width="100%" />
 
 </div>
 
@@ -48,33 +43,6 @@ Buying stadium tickets usually means guessing from a flat 2D map. **PickMyView**
 | 🏟️ | **13 Indian Cricket Venues** | Prebuilt Blender `.glb` models, procedural bowls, blueprints, and runtime support for adding custom stadiums (`localStorage`). |
 | 🎟️ | **IPL 2027 Booking Flow** | Browse fixtures, hold seats with an **8-minute TTL lock**, enforce a **10-ticket cap per match**, confirm orders, and view digital tickets. |
 | ⚡ | **Full-Stack Persistence** | FastAPI + SQLite backend with a built-in Python stdlib HTTP fallback and local browser repository layer. |
-
----
-
-## 📸 Stadium Gallery
-
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <img src="public/stadium-media/wankhede-stadium/overview.jpg" alt="Wankhede Stadium" />
-      <br /><strong>Wankhede Stadium</strong> · Mumbai
-    </td>
-    <td align="center" width="50%">
-      <img src="public/stadium-media/eden-gardens/overview.jpg" alt="Eden Gardens" />
-      <br /><strong>Eden Gardens</strong> · Kolkata
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="50%">
-      <img src="public/stadium-media/m-chinnaswamy-stadium/overview.jpg" alt="M. Chinnaswamy Stadium" />
-      <br /><strong>M. Chinnaswamy Stadium</strong> · Bengaluru
-    </td>
-    <td align="center" width="50%">
-      <img src="public/stadium-media/ma-chidambaram-stadium/overview.jpg" alt="M. A. Chidambaram Stadium" />
-      <br /><strong>M. A. Chidambaram Stadium</strong> · Chennai
-    </td>
-  </tr>
-</table>
 
 ---
 

@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0",
+  "stadiumSlug": "m-chinnaswamy-stadium",
+  "stadiumName": "M. Chinnaswamy Stadium",
+  "overviewImageUrl": "/stadium-media/m-chinnaswamy-stadium/overview.jpg",
+  "customDropFolder": "public/stadium-media/m-chinnaswamy-stadium/custom/",
+  "creditsUrl": "/stadium-media/m-chinnaswamy-stadium/credits.json",
+  "photoCount": 16,
+  "stands": {
+    "anil-kumble-end": {
+      "standId": "anil-kumble-end",
+      "panoramaUrl": "/stadium-media/m-chinnaswamy-stadium/panorama_anil-kumble-end.jpg",
+      "transitionVideoUrl": "/stadium-media/m-chinnaswamy-stadium/transition_anil-kumble-end.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/m-chinnaswamy-stadium/custom/flow_anil-kumble-end.mp4"
+    },
+    "gr-vishwanath-stand": {
+      "standId": "gr-vishwanath-stand",
+      "panoramaUrl": "/stadium-media/m-chinnaswamy-stadium/panorama_gr-vishwanath-stand.jpg",
+      "transitionVideoUrl": "/stadium-media/m-chinnaswamy-stadium/transition_gr-vishwanath-stand.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/m-chinnaswamy-stadium/custom/flow_gr-vishwanath-stand.mp4"
+    },
+    "javagal-srinath-stand": {
+      "standId": "javagal-srinath-stand",
+      "panoramaUrl": "/stadium-media/m-chinnaswamy-stadium/panorama_javagal-srinath-stand.jpg",
+      "transitionVideoUrl": "/stadium-media/m-chinnaswamy-stadium/transition_javagal-srinath-stand.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/m-chinnaswamy-stadium/custom/flow_javagal-srinath-stand.mp4"
+    },
+    "d-corporate-stand": {
+      "standId": "d-corporate-stand",
+      "panoramaUrl": "/stadium-media/m-chinnaswamy-stadium/panorama_d-corporate-stand.jpg",
+      "transitionVideoUrl": "/stadium-media/m-chinnaswamy-stadium/transition_d-corporate-stand.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/m-chinnaswamy-stadium/custom/flow_d-corporate-stand.mp4"
+    },
+    "rahul-dravid-end": {
+      "standId": "rahul-dravid-end",
+      "panoramaUrl": "/stadium-media/m-chinnaswamy-stadium/panorama_rahul-dravid-end.jpg",
+      "transitionVideoUrl": "/stadium-media/m-chinnaswamy-stadium/transition_rahul-dravid-end.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/m-chinnaswamy-stadium/custom/flow_rahul-dravid-end.mp4"
+    },
+    "venkatesh-prasad-stand": {
+      "standId": "venkatesh-prasad-stand",
+      "panoramaUrl": "/stadium-media/m-chinnaswamy-stadium/panorama_venkatesh-prasad-stand.jpg",
+      "transitionVideoUrl": "/stadium-media/m-chinnaswamy-stadium/transition_venkatesh-prasad-stand.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/m-chinnaswamy-stadium/custom/flow_venkatesh-prasad-stand.mp4"
+    },
+    "syed-kirmani-stand": {
+      "standId": "syed-kirmani-stand",
+      "panoramaUrl": "/stadium-media/m-chinnaswamy-stadium/panorama_syed-kirmani-stand.jpg",
+      "transitionVideoUrl": "/stadium-media/m-chinnaswamy-stadium/transition_syed-kirmani-stand.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/m-chinnaswamy-stadium/custom/flow_syed-kirmani-stand.mp4"
+    },
+    "h-upper-stand": {
+      "standId": "h-upper-stand",
+      "panoramaUrl": "/stadium-media/m-chinnaswamy-stadium/panorama_h-upper-stand.jpg",
+      "transitionVideoUrl": "/stadium-media/m-chinnaswamy-stadium/transition_h-upper-stand.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/m-chinnaswamy-stadium/custom/flow_h-upper-stand.mp4"
+    }
+  }
+}

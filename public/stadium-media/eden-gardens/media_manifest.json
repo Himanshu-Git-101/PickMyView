@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0",
+  "stadiumSlug": "eden-gardens",
+  "stadiumName": "Eden Gardens",
+  "overviewImageUrl": "/stadium-media/eden-gardens/overview.jpg",
+  "customDropFolder": "public/stadium-media/eden-gardens/custom/",
+  "creditsUrl": "/stadium-media/eden-gardens/credits.json",
+  "photoCount": 16,
+  "stands": {
+    "high-court-end": {
+      "standId": "high-court-end",
+      "panoramaUrl": "/stadium-media/eden-gardens/panorama_high-court-end.jpg",
+      "transitionVideoUrl": "/stadium-media/eden-gardens/transition_high-court-end.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/eden-gardens/custom/flow_high-court-end.mp4"
+    },
+    "block-c-eden": {
+      "standId": "block-c-eden",
+      "panoramaUrl": "/stadium-media/eden-gardens/panorama_block-c-eden.jpg",
+      "transitionVideoUrl": "/stadium-media/eden-gardens/transition_block-c-eden.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/eden-gardens/custom/flow_block-c-eden.mp4"
+    },
+    "sourav-ganguly-stand": {
+      "standId": "sourav-ganguly-stand",
+      "panoramaUrl": "/stadium-media/eden-gardens/panorama_sourav-ganguly-stand.jpg",
+      "transitionVideoUrl": "/stadium-media/eden-gardens/transition_sourav-ganguly-stand.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/eden-gardens/custom/flow_sourav-ganguly-stand.mp4"
+    },
+    "block-f-eden": {
+      "standId": "block-f-eden",
+      "panoramaUrl": "/stadium-media/eden-gardens/panorama_block-f-eden.jpg",
+      "transitionVideoUrl": "/stadium-media/eden-gardens/transition_block-f-eden.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/eden-gardens/custom/flow_block-f-eden.mp4"
+    },
+    "pankaj-roy-stand": {
+      "standId": "pankaj-roy-stand",
+      "panoramaUrl": "/stadium-media/eden-gardens/panorama_pankaj-roy-stand.jpg",
+      "transitionVideoUrl": "/stadium-media/eden-gardens/transition_pankaj-roy-stand.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/eden-gardens/custom/flow_pankaj-roy-stand.mp4"
+    },
+    "sw-eden": {
+      "standId": "sw-eden",
+      "panoramaUrl": "/stadium-media/eden-gardens/panorama_sw-eden.jpg",
+      "transitionVideoUrl": "/stadium-media/eden-gardens/transition_sw-eden.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/eden-gardens/custom/flow_sw-eden.mp4"
+    },
+    "bc-roy-clubhouse": {
+      "standId": "bc-roy-clubhouse",
+      "panoramaUrl": "/stadium-media/eden-gardens/panorama_bc-roy-clubhouse.jpg",
+      "transitionVideoUrl": "/stadium-media/eden-gardens/transition_bc-roy-clubhouse.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/eden-gardens/custom/flow_bc-roy-clubhouse.mp4"
+    },
+    "nw-eden": {
+      "standId": "nw-eden",
+      "panoramaUrl": "/stadium-media/eden-gardens/panorama_nw-eden.jpg",
+      "transitionVideoUrl": "/stadium-media/eden-gardens/transition_nw-eden.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/eden-gardens/custom/flow_nw-eden.mp4"
+    }
+  }
+}

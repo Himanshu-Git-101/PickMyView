@@ -1,0 +1,61 @@
+{
+  "schemaVersion": "1.0",
+  "scale": "1 Three.js unit = 1 meter",
+  "stadiums": [
+    {
+      "venueId": "narendra-modi-stadium-ahmedabad",
+      "name": "Narendra Modi Stadium",
+      "city": "Ahmedabad",
+      "capacityBenchmark": 132000,
+      "field": { "northSouthMeters": 160, "eastWestMeters": 140, "straightBoundary": 75, "squareBoundary": 65 },
+      "ends": { "north": "Adani Pavilion End", "south": "Jio End" },
+      "corporateBoxes": 76,
+      "roof": "30m cantilevered pleated PTFE canopy + external Y-columns",
+      "floodlights": "360-degree inner-rim roof LED ring (no poles)"
+    },
+    {
+      "venueId": "wankhede-stadium-mumbai",
+      "name": "Wankhede Stadium",
+      "city": "Mumbai",
+      "capacityBenchmark": 33108,
+      "field": { "northSouthMeters": 140, "eastWestMeters": 132, "straightBoundary": 66, "squareBoundary": 62 },
+      "ends": { "north": "Garware Pavilion End", "south": "Tata End" },
+      "corporateBoxes": 44,
+      "roof": "25m cantilevered pillar-free roof + open sea-breeze corners",
+      "floodlights": "4 tall corner floodlight towers"
+    },
+    {
+      "venueId": "chinnaswamy-stadium-bengaluru",
+      "name": "M. Chinnaswamy Stadium",
+      "city": "Bengaluru",
+      "capacityBenchmark": 40000,
+      "field": { "northSouthMeters": 136, "eastWestMeters": 126, "straightBoundary": 64, "squareBoundary": 59 },
+      "ends": { "north": "Anil Kumble End", "south": "Rahul Dravid End" },
+      "corporateBoxes": 48,
+      "roof": "Trussed metal sheet canopy + East/West rooftop solar arrays + SubAir drainage",
+      "floodlights": "4 tall corner floodlight towers"
+    },
+    {
+      "venueId": "eden-gardens-kolkata",
+      "name": "Eden Gardens",
+      "city": "Kolkata",
+      "capacityBenchmark": 68000,
+      "field": { "northSouthMeters": 158, "eastWestMeters": 136, "straightBoundary": 76, "squareBoundary": 65 },
+      "ends": { "north": "High Court End", "south": "Pavilion End" },
+      "corporateBoxes": 56,
+      "roof": "Deep metal-clad cantilevered roof + Western B.C. Roy Club House",
+      "floodlights": "4 tall corner floodlight towers"
+    },
+    {
+      "venueId": "chepauk-stadium-chennai",
+      "name": "M. A. Chidambaram Stadium",
+      "city": "Chennai",
+      "capacityBenchmark": 38200,
+      "field": { "northSouthMeters": 150, "eastWestMeters": 134, "straightBoundary": 68.5, "squareBoundary": 65 },
+      "ends": { "north": "Anna Pavilion End", "south": "V. Pattabhiraman Gate End" },
+      "corporateBoxes": 52,
+      "roof": "Hopkins-designed linked-arch curved roof canopy + AC hospitality box band",
+      "floodlights": "4 tall corner floodlight towers"
+    }
+  ]
+}

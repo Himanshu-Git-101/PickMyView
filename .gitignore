@@ -1,0 +1,12 @@
+.venv/
+backend/*.db
+node_modules/
+dist/
+tmp/
+assets/stadium-refs/
+__pycache__/
+*.pyc
+.DS_Store
+.env
+.env.*
+

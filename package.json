@@ -1,0 +1,37 @@
+{
+  "name": "pickmyview",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:backend": ".venv/bin/python backend/main.py",
+    "validate:stadiums": "npx tsx src/data/stadiums/validateStadiums.ts",
+    "fetch:refs": "node scripts/fetch-and-stitch-refs.mjs",
+    "create:stadium": "python3 scripts/create_stadium_from_refs.py",
+    "build": "npx tsx src/data/stadiums/validateStadiums.ts && tsc -b && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.0.0",
+    "@react-three/fiber": "^9.0.0",
+    "@react-three/postprocessing": "^3.2.2",
+    "n8ao": "^2.1.1",
+    "postprocessing": "^6.39.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.174.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.174.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "ffmpeg-static": "^5.3.0",
+    "playwright": "^1.65.2",
+    "tailwindcss": "^4.0.0",
+    "typescript": "~5.7.2",
+    "vite": "^6.2.0"
+  }
+}

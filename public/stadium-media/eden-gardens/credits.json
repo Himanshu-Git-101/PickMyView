@@ -1,0 +1,136 @@
+{
+  "stadiumSlug": "eden-gardens",
+  "stadiumName": "Eden Gardens",
+  "generatedAtIso": "2026-12-10T11:24:04.295452+00:00",
+  "photoCount": 16,
+  "images": [
+    {
+      "fileName": "ref-02.jpg",
+      "title": "ref-02",
+      "author": "Existing Local/Wikimedia Reference",
+      "license": "Wikimedia Commons",
+      "sourceUrl": "/Users/himanshu/Documents/PickMyView/assets/stadium-refs/eden-gardens/ref-02.jpg",
+      "savedFile": "raw/photo-01.jpg"
+    },
+    {
+      "fileName": "ref-04.jpg",
+      "title": "ref-04",
+      "author": "Existing Local/Wikimedia Reference",
+      "license": "Wikimedia Commons",
+      "sourceUrl": "/Users/himanshu/Documents/PickMyView/assets/stadium-refs/eden-gardens/ref-04.jpg",
+      "savedFile": "raw/photo-02.jpg"
+    },
+    {
+      "fileName": "ref-007.jpg",
+      "title": "File:Aerial view of Kolkata 27.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Kolkata_27.jpg",
+      "savedFile": "raw/photo-03.jpg"
+    },
+    {
+      "fileName": "ref-008.jpg",
+      "title": "File:Aerial view of Kolkata 29.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Kolkata_29.jpg",
+      "savedFile": "raw/photo-04.jpg"
+    },
+    {
+      "fileName": "ref-009.jpg",
+      "title": "File:Aerial view of Kolkata 30.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Kolkata_30.jpg",
+      "savedFile": "raw/photo-05.jpg"
+    },
+    {
+      "fileName": "ref-010.jpg",
+      "title": "File:Aerial view of Kolkata 32.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Kolkata_32.jpg",
+      "savedFile": "raw/photo-06.jpg"
+    },
+    {
+      "fileName": "ref-011.jpg",
+      "title": "File:Aerial view of Kolkata 51.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Kolkata_51.jpg",
+      "savedFile": "raw/photo-07.jpg"
+    },
+    {
+      "fileName": "ref-012.jpg",
+      "title": "File:Aerial view of Kolkata 52.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 4.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_view_of_Kolkata_52.jpg",
+      "savedFile": "raw/photo-08.jpg"
+    },
+    {
+      "fileName": "ref-057.jpg",
+      "title": "File:Kolkata Skyline.jpg",
+      "author": "njanam92",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kolkata_Skyline.jpg",
+      "savedFile": "raw/photo-09.jpg"
+    },
+    {
+      "fileName": "ref-101.jpg",
+      "title": "File:Eden Garden Stadium at Night 01.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_Garden_Stadium_at_Night_01.jpg",
+      "savedFile": "raw/photo-10.jpg"
+    },
+    {
+      "fileName": "ref-102.jpg",
+      "title": "File:Eden Garden Stadium at Night 02.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_Garden_Stadium_at_Night_02.jpg",
+      "savedFile": "raw/photo-11.jpg"
+    },
+    {
+      "fileName": "ref-103.jpg",
+      "title": "File:Eden Garden Stadium at Night 03.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_Garden_Stadium_at_Night_03.jpg",
+      "savedFile": "raw/photo-12.jpg"
+    },
+    {
+      "fileName": "ref-104.jpg",
+      "title": "File:Eden Garden Stadium at Night 04.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_Garden_Stadium_at_Night_04.jpg",
+      "savedFile": "raw/photo-13.jpg"
+    },
+    {
+      "fileName": "ref-105.jpg",
+      "title": "File:Eden Garden Stadium at Night 05.jpg",
+      "author": "Indrajit Das",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_Garden_Stadium_at_Night_05.jpg",
+      "savedFile": "raw/photo-14.jpg"
+    },
+    {
+      "fileName": "ref-136.jpg",
+      "title": "ref-136",
+      "author": "Wikimedia Commons Contributor",
+      "license": "Wikimedia Commons",
+      "sourceUrl": "https://commons.wikimedia.org",
+      "savedFile": "raw/photo-15.jpg"
+    },
+    {
+      "fileName": "ref-137.jpg",
+      "title": "ref-137",
+      "author": "Wikimedia Commons Contributor",
+      "license": "Wikimedia Commons",
+      "sourceUrl": "https://commons.wikimedia.org",
+      "savedFile": "raw/photo-16.jpg"
+    }
+  ]
+}

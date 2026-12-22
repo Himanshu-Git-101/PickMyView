@@ -1,0 +1,62 @@
+{
+  "stadiumSlug": "wankhede-stadium",
+  "stadiumName": "Wankhede Stadium, Mumbai",
+  "downloadedCount": 6,
+  "generatedAtIso": "2026-12-10T10:50:05.360Z",
+  "images": [
+    {
+      "fileName": "ref-01.jpg",
+      "title": "File:Wankhede-1.JPG",
+      "author": "Sports Fan",
+      "license": "Public domain",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wankhede-1.JPG",
+      "width": 1920,
+      "height": 1440
+    },
+    {
+      "fileName": "ref-02.jpg",
+      "title": "File:Wankhede Stadium Feb2011.jpg",
+      "author": "Hardik jadeja",
+      "license": "CC BY 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wankhede_Stadium_Feb2011.jpg",
+      "width": 1920,
+      "height": 1445
+    },
+    {
+      "fileName": "ref-03.jpg",
+      "title": "File:Mumbai stadium.jpg",
+      "author": "Snickster 02",
+      "license": "CC BY 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mumbai_stadium.jpg",
+      "width": 1920,
+      "height": 1440
+    },
+    {
+      "fileName": "ref-04.jpg",
+      "title": "File:Wankhede ICC WCF.jpg",
+      "author": "G patkar",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wankhede_ICC_WCF.jpg",
+      "width": 1920,
+      "height": 1440
+    },
+    {
+      "fileName": "ref-05.jpg",
+      "title": "File:Wankhede Panoramic ICC WCF.jpg",
+      "author": "G patkar",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wankhede_Panoramic_ICC_WCF.jpg",
+      "width": 1920,
+      "height": 351
+    },
+    {
+      "fileName": "ref-06.jpg",
+      "title": "File:Wankhede Panoramic ICC WCF cropped.jpg",
+      "author": "Wankhede_Panoramic_ICC_WCF.jpg: G patkar derivative work: Nev1 (talk)",
+      "license": "CC BY-SA 3.0",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wankhede_Panoramic_ICC_WCF_cropped.jpg",
+      "width": 1920,
+      "height": 472
+    }
+  ]
+}

@@ -1,0 +1,316 @@
+{
+  "generatedAtIso": "2026-12-10T10:49:43.086Z",
+  "source": "Wikimedia Commons MediaWiki API",
+  "stadiums": {
+    "narendra-modi-stadium": {
+      "stadiumSlug": "narendra-modi-stadium",
+      "stadiumName": "Narendra Modi Stadium, Ahmedabad",
+      "downloadedCount": 6,
+      "generatedAtIso": "2026-12-10T10:49:56.671Z",
+      "images": [
+        {
+          "fileName": "ref-01.jpg",
+          "title": "File:Sardar Patel Stadium.JPG",
+          "author": "Amidtb994",
+          "license": "CC BY 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sardar_Patel_Stadium.JPG",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-02.jpg",
+          "title": "File:SP Stadium.JPG",
+          "author": "Amidtb994",
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:SP_Stadium.JPG",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-03.jpg",
+          "title": "File:SP STADIUM1.JPG",
+          "author": "Amidtb994",
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:SP_STADIUM1.JPG",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-04.jpg",
+          "title": "File:Sardar Patel Gujarat Stadium Ahmedabad.jpg",
+          "author": "Hardik jadeja",
+          "license": "CC BY 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sardar_Patel_Gujarat_Stadium_Ahmedabad.jpg",
+          "width": 1920,
+          "height": 753
+        },
+        {
+          "fileName": "ref-05.jpg",
+          "title": "File:Iron Bull Motera Stadium.jpg",
+          "author": "Hardik jadeja",
+          "license": "CC BY 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Iron_Bull_Motera_Stadium.jpg",
+          "width": 1920,
+          "height": 1443
+        },
+        {
+          "fileName": "ref-06.jpg",
+          "title": "File:Motera Stadium Ahmedabad Panorama.jpg",
+          "author": "Hardik jadeja",
+          "license": "CC BY 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Motera_Stadium_Ahmedabad_Panorama.jpg",
+          "width": 1920,
+          "height": 446
+        }
+      ]
+    },
+    "wankhede-stadium": {
+      "stadiumSlug": "wankhede-stadium",
+      "stadiumName": "Wankhede Stadium, Mumbai",
+      "downloadedCount": 6,
+      "generatedAtIso": "2026-12-10T10:50:05.360Z",
+      "images": [
+        {
+          "fileName": "ref-01.jpg",
+          "title": "File:Wankhede-1.JPG",
+          "author": "Sports Fan",
+          "license": "Public domain",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wankhede-1.JPG",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-02.jpg",
+          "title": "File:Wankhede Stadium Feb2011.jpg",
+          "author": "Hardik jadeja",
+          "license": "CC BY 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wankhede_Stadium_Feb2011.jpg",
+          "width": 1920,
+          "height": 1445
+        },
+        {
+          "fileName": "ref-03.jpg",
+          "title": "File:Mumbai stadium.jpg",
+          "author": "Snickster 02",
+          "license": "CC BY 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mumbai_stadium.jpg",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-04.jpg",
+          "title": "File:Wankhede ICC WCF.jpg",
+          "author": "G patkar",
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wankhede_ICC_WCF.jpg",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-05.jpg",
+          "title": "File:Wankhede Panoramic ICC WCF.jpg",
+          "author": "G patkar",
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wankhede_Panoramic_ICC_WCF.jpg",
+          "width": 1920,
+          "height": 351
+        },
+        {
+          "fileName": "ref-06.jpg",
+          "title": "File:Wankhede Panoramic ICC WCF cropped.jpg",
+          "author": "Wankhede_Panoramic_ICC_WCF.jpg: G patkar derivative work: Nev1 (talk)",
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wankhede_Panoramic_ICC_WCF_cropped.jpg",
+          "width": 1920,
+          "height": 472
+        }
+      ]
+    },
+    "m-chinnaswamy-stadium": {
+      "stadiumSlug": "m-chinnaswamy-stadium",
+      "stadiumName": "M. Chinnaswamy Stadium, Bengaluru",
+      "downloadedCount": 6,
+      "generatedAtIso": "2026-12-10T10:50:15.358Z",
+      "images": [
+        {
+          "fileName": "ref-01.jpg",
+          "title": "File:MChinnaswamy-Stadium.jpg",
+          "author": "Amarnath.de (talk).",
+          "license": "Public domain",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:MChinnaswamy-Stadium.jpg",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-02.jpg",
+          "title": "File:Chinnaswamy stadium.jpg",
+          "author": "Schumrossi",
+          "license": "Public domain",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chinnaswamy_stadium.jpg",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-03.jpg",
+          "title": "File:Chinnaswamy Stadium MI vs RCB.jpg",
+          "author": "Ashwin Kumar",
+          "license": "CC BY-SA 2.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chinnaswamy_Stadium_MI_vs_RCB.jpg",
+          "width": 1920,
+          "height": 910
+        },
+        {
+          "fileName": "ref-04.jpg",
+          "title": "File:Chinnaswamy Stadium May 2014.jpg",
+          "author": "Visdaviva",
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chinnaswamy_Stadium_May_2014.jpg",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-05.jpg",
+          "title": "File:Cheerleaders at M Chinnaswamy Stadium Indian Premier League Match Bangalore India.jpg",
+          "author": "Ramesh NG from Bangalore, INDIA",
+          "license": "CC BY-SA 2.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cheerleaders_at_M_Chinnaswamy_Stadium_Indian_Premier_League_Match_Bangalore_India.jpg",
+          "width": 1920,
+          "height": 1080
+        },
+        {
+          "fileName": "ref-06.jpg",
+          "title": "File:St. Francis Xavier's Cathedral and Chinnaswamy stadium in the night (8356350033).jpg",
+          "author": "Saad Faruque from Bangalore, India",
+          "license": "CC BY-SA 2.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:St._Francis_Xavier%27s_Cathedral_and_Chinnaswamy_stadium_in_the_night_(8356350033).jpg",
+          "width": 1920,
+          "height": 1280
+        }
+      ]
+    },
+    "eden-gardens": {
+      "stadiumSlug": "eden-gardens",
+      "stadiumName": "Eden Gardens, Kolkata",
+      "downloadedCount": 6,
+      "generatedAtIso": "2026-12-10T10:50:24.578Z",
+      "images": [
+        {
+          "fileName": "ref-01.jpg",
+          "title": "File:Eden Gardens Kolkata.jpg",
+          "author": "Partha Bhaumik",
+          "license": "CC BY-SA 2.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_Gardens_Kolkata.jpg",
+          "width": 1920,
+          "height": 587
+        },
+        {
+          "fileName": "ref-02.jpg",
+          "title": "File:Eden gardens ipl 2011.jpg",
+          "author": "Suraj100",
+          "license": "Public domain",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_gardens_ipl_2011.jpg",
+          "width": 1920,
+          "height": 1537
+        },
+        {
+          "fileName": "ref-03.jpg",
+          "title": "File:Eden Gardens Kol.jpg",
+          "author": "Mondy1234",
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_Gardens_Kol.jpg",
+          "width": 1920,
+          "height": 1467
+        },
+        {
+          "fileName": "ref-04.jpg",
+          "title": "File:Eden Gardens 02102016.jpg",
+          "author": "Hellohappy",
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_Gardens_02102016.jpg",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-05.jpg",
+          "title": "File:Eden Gardens under floodlights during a match.jpg",
+          "author": "JokerDurden",
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_Gardens_under_floodlights_during_a_match.jpg",
+          "width": 1920,
+          "height": 1280
+        },
+        {
+          "fileName": "ref-06.jpg",
+          "title": "File:Eden Gardens after renovations.jpg",
+          "author": "JokerDurden",
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Eden_Gardens_after_renovations.jpg",
+          "width": 1920,
+          "height": 1535
+        }
+      ]
+    },
+    "ma-chidambaram-stadium": {
+      "stadiumSlug": "ma-chidambaram-stadium",
+      "stadiumName": "M. A. Chidambaram Stadium, Chennai",
+      "downloadedCount": 6,
+      "generatedAtIso": "2026-12-10T10:50:39.505Z",
+      "images": [
+        {
+          "fileName": "ref-01.jpg",
+          "title": "File:M. A. Chidambaram Stadium Challenger Trophy 2006.jpg",
+          "author": "SriniG",
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:M._A._Chidambaram_Stadium_Challenger_Trophy_2006.jpg",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-02.jpg",
+          "title": "File:A Cricket fan at the Chepauk stadium, Chennai.jpg",
+          "author": "B. Sandman",
+          "license": "CC BY 2.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:A_Cricket_fan_at_the_Chepauk_stadium,_Chennai.jpg",
+          "width": 1920,
+          "height": 2603
+        },
+        {
+          "fileName": "ref-03.jpg",
+          "title": "File:Floodlight at M. A. Chidambaram Stadium, Chennai.jpg",
+          "author": "Aravind Sivaraj",
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:Floodlight_at_M._A._Chidambaram_Stadium,_Chennai.jpg",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-04.jpg",
+          "title": "File:M. A. Chidambaram Stadium, Chennai.JPG",
+          "author": "Jpullokaran",
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:M._A._Chidambaram_Stadium,_Chennai.JPG",
+          "width": 1920,
+          "height": 1282
+        },
+        {
+          "fileName": "ref-05.jpg",
+          "title": "File:M A Chidambaram Stadium 56.JPG",
+          "author": "Sayowais",
+          "license": "CC BY-SA 3.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:M_A_Chidambaram_Stadium_56.JPG",
+          "width": 1920,
+          "height": 1440
+        },
+        {
+          "fileName": "ref-06.jpg",
+          "title": "File:M. A. Chidambaram Stadium or Chepauk stadium in Chennai 01.jpg",
+          "author": "Pinakpani",
+          "license": "CC BY-SA 4.0",
+          "sourceUrl": "https://commons.wikimedia.org/wiki/File:M._A._Chidambaram_Stadium_or_Chepauk_stadium_in_Chennai_01.jpg",
+          "width": 1920,
+          "height": 1440
+        }
+      ]
+    }
+  }
+}

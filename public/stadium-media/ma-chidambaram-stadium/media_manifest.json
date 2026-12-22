@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0",
+  "stadiumSlug": "ma-chidambaram-stadium",
+  "stadiumName": "M. A. Chidambaram Stadium",
+  "overviewImageUrl": "/stadium-media/ma-chidambaram-stadium/overview.jpg",
+  "customDropFolder": "public/stadium-media/ma-chidambaram-stadium/custom/",
+  "creditsUrl": "/stadium-media/ma-chidambaram-stadium/credits.json",
+  "photoCount": 15,
+  "stands": {
+    "anna-pavilion": {
+      "standId": "anna-pavilion",
+      "panoramaUrl": "/stadium-media/ma-chidambaram-stadium/panorama_anna-pavilion.jpg",
+      "transitionVideoUrl": "/stadium-media/ma-chidambaram-stadium/transition_anna-pavilion.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/ma-chidambaram-stadium/custom/flow_anna-pavilion.mp4"
+    },
+    "stand-c-chepauk": {
+      "standId": "stand-c-chepauk",
+      "panoramaUrl": "/stadium-media/ma-chidambaram-stadium/panorama_stand-c-chepauk.jpg",
+      "transitionVideoUrl": "/stadium-media/ma-chidambaram-stadium/transition_stand-c-chepauk.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/ma-chidambaram-stadium/custom/flow_stand-c-chepauk.mp4"
+    },
+    "stand-d-chepauk": {
+      "standId": "stand-d-chepauk",
+      "panoramaUrl": "/stadium-media/ma-chidambaram-stadium/panorama_stand-d-chepauk.jpg",
+      "transitionVideoUrl": "/stadium-media/ma-chidambaram-stadium/transition_stand-d-chepauk.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/ma-chidambaram-stadium/custom/flow_stand-d-chepauk.mp4"
+    },
+    "stand-e-chepauk": {
+      "standId": "stand-e-chepauk",
+      "panoramaUrl": "/stadium-media/ma-chidambaram-stadium/panorama_stand-e-chepauk.jpg",
+      "transitionVideoUrl": "/stadium-media/ma-chidambaram-stadium/transition_stand-e-chepauk.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/ma-chidambaram-stadium/custom/flow_stand-e-chepauk.mp4"
+    },
+    "pattabhiraman-end": {
+      "standId": "pattabhiraman-end",
+      "panoramaUrl": "/stadium-media/ma-chidambaram-stadium/panorama_pattabhiraman-end.jpg",
+      "transitionVideoUrl": "/stadium-media/ma-chidambaram-stadium/transition_pattabhiraman-end.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/ma-chidambaram-stadium/custom/flow_pattabhiraman-end.mp4"
+    },
+    "stand-j-chepauk": {
+      "standId": "stand-j-chepauk",
+      "panoramaUrl": "/stadium-media/ma-chidambaram-stadium/panorama_stand-j-chepauk.jpg",
+      "transitionVideoUrl": "/stadium-media/ma-chidambaram-stadium/transition_stand-j-chepauk.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/ma-chidambaram-stadium/custom/flow_stand-j-chepauk.mp4"
+    },
+    "stand-k-chepauk": {
+      "standId": "stand-k-chepauk",
+      "panoramaUrl": "/stadium-media/ma-chidambaram-stadium/panorama_stand-k-chepauk.jpg",
+      "transitionVideoUrl": "/stadium-media/ma-chidambaram-stadium/transition_stand-k-chepauk.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/ma-chidambaram-stadium/custom/flow_stand-k-chepauk.mp4"
+    },
+    "mcc-stand-chepauk": {
+      "standId": "mcc-stand-chepauk",
+      "panoramaUrl": "/stadium-media/ma-chidambaram-stadium/panorama_mcc-stand-chepauk.jpg",
+      "transitionVideoUrl": "/stadium-media/ma-chidambaram-stadium/transition_mcc-stand-chepauk.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/ma-chidambaram-stadium/custom/flow_mcc-stand-chepauk.mp4"
+    }
+  }
+}

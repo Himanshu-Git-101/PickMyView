@@ -1,0 +1,67 @@
+{
+  "schemaVersion": "1.0",
+  "stadiumSlug": "narendra-modi-stadium",
+  "stadiumName": "Narendra Modi Stadium",
+  "overviewImageUrl": "/stadium-media/narendra-modi-stadium/overview.jpg",
+  "customDropFolder": "public/stadium-media/narendra-modi-stadium/custom/",
+  "creditsUrl": "/stadium-media/narendra-modi-stadium/credits.json",
+  "photoCount": 16,
+  "stands": {
+    "adani-pavilion-north": {
+      "standId": "adani-pavilion-north",
+      "panoramaUrl": "/stadium-media/narendra-modi-stadium/panorama_adani-pavilion-north.jpg",
+      "transitionVideoUrl": "/stadium-media/narendra-modi-stadium/transition_adani-pavilion-north.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/narendra-modi-stadium/custom/flow_adani-pavilion-north.mp4"
+    },
+    "north-east": {
+      "standId": "north-east",
+      "panoramaUrl": "/stadium-media/narendra-modi-stadium/panorama_north-east.jpg",
+      "transitionVideoUrl": "/stadium-media/narendra-modi-stadium/transition_north-east.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/narendra-modi-stadium/custom/flow_north-east.mp4"
+    },
+    "east-square": {
+      "standId": "east-square",
+      "panoramaUrl": "/stadium-media/narendra-modi-stadium/panorama_east-square.jpg",
+      "transitionVideoUrl": "/stadium-media/narendra-modi-stadium/transition_east-square.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/narendra-modi-stadium/custom/flow_east-square.mp4"
+    },
+    "south-east": {
+      "standId": "south-east",
+      "panoramaUrl": "/stadium-media/narendra-modi-stadium/panorama_south-east.jpg",
+      "transitionVideoUrl": "/stadium-media/narendra-modi-stadium/transition_south-east.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/narendra-modi-stadium/custom/flow_south-east.mp4"
+    },
+    "jio-end-south": {
+      "standId": "jio-end-south",
+      "panoramaUrl": "/stadium-media/narendra-modi-stadium/panorama_jio-end-south.jpg",
+      "transitionVideoUrl": "/stadium-media/narendra-modi-stadium/transition_jio-end-south.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/narendra-modi-stadium/custom/flow_jio-end-south.mp4"
+    },
+    "south-west": {
+      "standId": "south-west",
+      "panoramaUrl": "/stadium-media/narendra-modi-stadium/panorama_south-west.jpg",
+      "transitionVideoUrl": "/stadium-media/narendra-modi-stadium/transition_south-west.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/narendra-modi-stadium/custom/flow_south-west.mp4"
+    },
+    "west-square": {
+      "standId": "west-square",
+      "panoramaUrl": "/stadium-media/narendra-modi-stadium/panorama_west-square.jpg",
+      "transitionVideoUrl": "/stadium-media/narendra-modi-stadium/transition_west-square.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/narendra-modi-stadium/custom/flow_west-square.mp4"
+    },
+    "north-west": {
+      "standId": "north-west",
+      "panoramaUrl": "/stadium-media/narendra-modi-stadium/panorama_north-west.jpg",
+      "transitionVideoUrl": "/stadium-media/narendra-modi-stadium/transition_north-west.mp4",
+      "isGoogleFlowClip": false,
+      "customFlowDropPath": "public/stadium-media/narendra-modi-stadium/custom/flow_north-west.mp4"
+    }
+  }
+}

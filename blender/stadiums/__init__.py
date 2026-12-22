@@ -1,0 +1,31 @@
+from blender.stadiums import (
+    aca_vdca,
+    arun_jaitley,
+    barsapara,
+    chinnaswamy,
+    chepauk,
+    eden_gardens,
+    ekana,
+    hpca_dharamsala,
+    mullanpur,
+    narendra_modi,
+    rajiv_gandhi,
+    sawai_mansingh,
+    wankhede,
+)
+
+ALL_STADIUM_MODULES = [
+    narendra_modi,
+    wankhede,
+    chinnaswamy,
+    eden_gardens,
+    chepauk,
+    arun_jaitley,
+    rajiv_gandhi,
+    ekana,
+    sawai_mansingh,
+    mullanpur,
+    hpca_dharamsala,
+    barsapara,
+    aca_vdca,
+]

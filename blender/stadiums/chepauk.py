@@ -1,4 +1,4 @@
-"""M. A. Chidambaram Stadium / Chepauk (Chennai) — 38,200 Capacity Hopkins Linked-Arch Canopy."""
+"""M. A. Chidambaram Stadium / Chepauk (Chennai) — Hopkins Linked-Arch Canopy & King-Post Masts."""
 
 from __future__ import annotations
 
@@ -9,7 +9,9 @@ from blender.common_arch import (
     ArchMesh,
     build_aisles_and_balustrades,
     build_chamfered_riser_bowl,
+    build_corporate_ring_and_glass,
     build_four_corner_towers,
+    build_integrated_pavilion_bay,
     build_oval_loft,
     build_playing_field_kit,
     oval_pt,
@@ -28,13 +30,13 @@ SPEC: dict[str, Any] = {
     "lowerR": (2.6, 20.6),
     "lowerY": (1.6, 11.4),
     "lowerRows": 9,
-    "clubR": (18.5, 20.8),
-    "clubY": (13.4, 14.6),
-    "upperR": (23.0, 42.5),
-    "upperY": (18.8, 33.4),
+    "clubR": (19.0, 21.4),
+    "clubY": (15.4, 16.7),
+    "upperR": (23.6, 42.5),
+    "upperY": (20.7, 35.3),
     "upperRows": 9,
     "roofR": (20.0, 44.0),
-    "roofY": (36.5, 39.5),
+    "roofY": (39.8, 42.8),
     "roofStyle": "chepauk-hopkins-arch",
     "floodlightStyle": "four-corner-towers",
     "corporateBoxes": 52,
@@ -57,13 +59,11 @@ def build_meshes() -> list[ArchMesh]:
     meshes = build_playing_field_kit(SPEC)
     meshes.append(build_chamfered_riser_bowl("Chepauk_LowerBowl", SPEC, "lower", 0.0, 112))
 
-    # AC Hospitality Box Band
-    corp_prof = [(17.9, 12.4), (17.9, 13.2), (22.0, 15.0), (26.5, 15.0), (26.5, 18.0), (22.5, 18.0)]
-    meshes.append(build_oval_loft("Chepauk_ACBoxBand", "mat_dark_steel", SPEC, corp_prof, 112))
-    meshes.append(build_oval_loft("Chepauk_ACBoxGlass", "mat_glass", SPEC, [(22.2, 15.0), (22.2, 17.8)], 112))
+    # AC Hospitality Box Band (sightline-clear behind Club Row 2)
+    meshes.extend(build_corporate_ring_and_glass("Chepauk_ACBoxBand", "Chepauk_ACBoxGlass", SPEC, 112))
 
     # Upper Bowl with Lowered Western Stands for Coastal Sea-Breeze Airflow
-    meshes.append(build_chamfered_riser_bowl("Chepauk_UpperBowl", SPEC, "upper", 17.6, 112))
+    meshes.append(build_chamfered_riser_bowl("Chepauk_UpperBowl", SPEC, "upper", 19.8, 112))
     meshes.extend(build_aisles_and_balustrades(SPEC))
 
     # Signature Hopkins-Designed Linked-Arch Translucent Roof Canopy
@@ -88,15 +88,27 @@ def build_meshes() -> list[ArchMesh]:
         )
     )
 
-    # Exterior Steel Arch Piers + Anna Pavilion North Block
-    steel = ArchMesh("Chepauk_ArchPiers", "mat_steel")
+    # Signature Hopkins pointed steel king-post mast finials + radial cable struts + exterior piers
+    steel = ArchMesh("Chepauk_HopkinsMasts_Steel", "mat_steel")
     for i in range(30):
         th = (i / 30) * math.tau
         cx, _, cz = oval_pt(SPEC, rr1 + 1.3, th, 0.0)
         west_dip = max(0.0, -math.sin(th)) * 2.8
         steel.add_cylinder_y(cx, -8.0, cz, 0.82, 0.62, ry1 - west_dip + 8.0, 8)
-    steel.add_box(0.0, 17.0, -(SPEC["semiMajorZ"] + 24.4), 34.0, 6.2, 4.4)
+    for k in range(10):
+        th = ((k + 0.5) / 10.0) * math.tau
+        west_dip = max(0.0, -math.sin(th)) * 2.8
+        mx, _, mz = oval_pt(SPEC, (rr0 + rr1) * 0.52, th, 0.0)
+        steel.add_cylinder_y(mx, ry0 - west_dip, mz, 0.45, 0.14, 12.5, 8)
     meshes.append(steel)
+
+    # Curved bowl-integrated Anna Pavilion (0°), Pattabhiraman (180°) & MCC (315°) — zero exterior boxes
+    meshes.extend(build_integrated_pavilion_bay(
+        "Chepauk_N", SPEC, 0.0, 11.0, "mat_clubhouse_stone",
+        roof_cap_name="Chepauk_HeritageGreenRoof", roof_cap_mat="mat_dark_steel",
+    ))
+    meshes.extend(build_integrated_pavilion_bay("Chepauk_S", SPEC, 180.0, 10.0, "mat_clubhouse_stone"))
+    meshes.extend(build_integrated_pavilion_bay("Chepauk_MCC", SPEC, 315.0, 10.0, "mat_clubhouse_stone"))
 
     meshes.extend(build_four_corner_towers(SPEC))
     return meshes

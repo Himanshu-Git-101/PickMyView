@@ -116,19 +116,54 @@ function buildRiserBowlGeometry(
 ): THREE.BufferGeometry {
   const dr = (tier.radialEndMeters - tier.radialStartMeters) / Math.max(1, tier.rows - 1);
   const dy = (tier.elevationEndMeters - tier.elevationStartMeters) / Math.max(1, tier.rows - 1);
-  const profile: [number, number][] = [
-    [tier.radialStartMeters - 1.1, baseY],
-    [tier.radialStartMeters - 1.1, tier.elevationStartMeters - 0.15],
+  const profile: [number, number, number][] = [
+    [tier.radialStartMeters - 1.1, baseY, 0],
+    [tier.radialStartMeters - 1.1, tier.elevationStartMeters - 0.15, 0],
   ];
   for (let s = 0; s < tier.rows; s++) {
     const sr = tier.radialStartMeters + s * dr - dr * 0.45;
     const sy = tier.elevationStartMeters + s * dy;
-    profile.push([sr, sy - 0.08], [sr + 0.08, sy], [sr + dr * 0.92, sy]);
+    const tStep = s / Math.max(1, tier.rows - 1);
+    profile.push([sr, sy - 0.08, tStep], [sr + 0.08, sy, tStep], [sr + dr * 0.92, sy, tStep]);
   }
-  profile.push([tier.radialEndMeters + 1.8, tier.elevationEndMeters + 0.3], [tier.radialEndMeters + 1.8, baseY]);
-  return buildOvalLoftGeometry(venue, profile, segments, 20, (th, v) =>
-    tierHeightMod(venue, th, v, tier.id)
+  profile.push(
+    [tier.radialEndMeters + 1.8, tier.elevationEndMeters + 0.3, 1],
+    [tier.radialEndMeters + 1.8, baseY, 1]
   );
+
+  const plen = profile.length;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const u = i / segments;
+    const th = i === segments ? 0 : u * Math.PI * 2;
+    for (let j = 0; j < plen; j++) {
+      const [r, y, tR] = profile[j];
+      const v = j / Math.max(1, plen - 1);
+      const dyMod = tierHeightMod(venue, th, tR, tier.id);
+      const [px, py, pz] = ovalPoint(r, th, y + dyMod, venue);
+      positions.push(px, py, pz);
+      uvs.push(u * 20, v);
+    }
+  }
+  for (let i = 0; i < segments; i++) {
+    const rowA = i * plen;
+    const rowB = (i + 1) * plen;
+    for (let j = 0; j < plen - 1; j++) {
+      const a = rowA + j;
+      const b = rowA + j + 1;
+      const c = rowB + j + 1;
+      const d = rowB + j;
+      indices.push(a, b, c, a, c, d);
+    }
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
 }
 
 /**
@@ -218,10 +253,26 @@ export function ProceduralStadiumBowl({
         venue,
         [
           [upperTier.radialEndMeters + 0.8, -architecture.podiumHeightMeters],
-          [upperTier.radialEndMeters + 0.8, Math.max(upperTier.elevationEndMeters + 1.0, ry1 - 0.8)],
+          [upperTier.radialEndMeters + 0.8, upperTier.elevationEndMeters + 0.55],
         ],
         96,
-        8
+        8,
+        (th, v) => {
+          if (v < 0.5) return 0;
+          const crestMod = tierHeightMod(venue, th, 1.0, 'upper');
+          if (architecture.hasFullRoofRing !== false) {
+            return Math.max(crestMod, ry1 - 1.0 - (upperTier.elevationEndMeters + 0.55));
+          }
+          const deg = (((th * 180) / Math.PI) % 360 + 360) % 360;
+          const covered = (architecture.coveredAngleRangesDeg ?? []).some(([s, e]) => {
+            const sn = ((s % 360) + 360) % 360;
+            const en = ((e % 360) + 360) % 360;
+            return sn <= en ? deg >= sn && deg <= en : deg >= sn || deg <= en;
+          });
+          return covered
+            ? Math.max(crestMod, ry1 - 1.0 - (upperTier.elevationEndMeters + 0.55))
+            : crestMod;
+        }
       ),
       roof: buildOvalLoftGeometry(venue, roofProfile, 128, 36, (th, v) =>
         roofHeightModAtV(venue, th, v)
@@ -484,7 +535,13 @@ export function ProceduralStadiumBowl({
         />
       </mesh>
 
-      <instancedMesh ref={columnsRef} args={[undefined, undefined, 32]} castShadow receiveShadow>
+      <instancedMesh
+        ref={columnsRef}
+        args={[undefined, undefined, 32]}
+        frustumCulled={false}
+        castShadow
+        receiveShadow
+      >
         <cylinderGeometry args={[0.62, 0.84, 1, 8]} />
         <meshStandardMaterial
           color="#8a97a6"
@@ -524,7 +581,7 @@ export function ProceduralStadiumBowl({
           );
         })
       ) : (
-        <instancedMesh ref={roofRingLedsRef} args={[undefined, undefined, 48]}>
+        <instancedMesh ref={roofRingLedsRef} args={[undefined, undefined, 48]} frustumCulled={false}>
           <boxGeometry args={[3.2, 0.85, 0.45]} />
           <meshStandardMaterial
             color="#ffffff"

@@ -1,18 +1,73 @@
 import { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { ovalPoint, tierHeightMod } from '../../data/stadiums/seatGenerator';
-import { createPavedFootpathPBR, type SurfacePBR } from '../../utils/pbrTextures';
+import {
+  angularDistanceDeg,
+  ovalPoint,
+  tierHeightMod,
+} from '../../data/stadiums/seatGenerator';
+import {
+  createPavedFootpathPBR,
+  createStairTreadPBR,
+  createSyntheticApronPBR,
+  type SurfacePBR,
+} from '../../utils/pbrTextures';
 import type { TimeOfDay, VenueConfig } from '../../types/venue';
 
-// Module-level cached granite/precast concourse paver PBR
 let sharedPavedPBR: SurfacePBR | null = null;
+let sharedStairTreadPBR: SurfacePBR | null = null;
+let sharedServiceApronPBR: SurfacePBR | null = null;
+
 function getPavedFootpathPBR(): SurfacePBR {
-  if (!sharedPavedPBR) {
-    sharedPavedPBR = createPavedFootpathPBR();
-  }
+  if (!sharedPavedPBR) sharedPavedPBR = createPavedFootpathPBR();
   return sharedPavedPBR;
 }
+
+function getStairTreadPBR(): SurfacePBR {
+  if (!sharedStairTreadPBR) sharedStairTreadPBR = createStairTreadPBR();
+  return sharedStairTreadPBR;
+}
+
+function getServiceApronPBR(): SurfacePBR {
+  if (!sharedServiceApronPBR) sharedServiceApronPBR = createSyntheticApronPBR();
+  return sharedServiceApronPBR;
+}
+
 const PAVED_NORMAL_SCALE = new THREE.Vector2(0.32, 0.32);
+const STAIR_NORMAL_SCALE = new THREE.Vector2(0.42, 0.42);
+const APRON_NORMAL_SCALE = new THREE.Vector2(0.28, 0.28);
+
+const PAVILION_UPPER_BAYS: Record<string, [number, number][]> = {
+  'narendra-modi-stadium': [[0, 12.0], [180, 12.0]],
+  'wankhede-stadium': [[0, 12.0], [180, 11.0]],
+  'm-chinnaswamy-stadium': [[0, 12.0]],
+  'eden-gardens': [[270, 13.0]],
+  'ma-chidambaram-stadium': [[0, 11.0], [180, 10.0], [315, 10.0]],
+  'arun-jaitley-stadium': [[0, 11.0], [180, 12.0], [225, 9.0]],
+  'rajiv-gandhi-stadium': [[0, 11.5], [180, 12.0]],
+  'ekana-stadium': [[0, 12.0], [180, 12.0]],
+  'sawai-mansingh-stadium': [[0, 11.5], [180, 12.0]],
+  'mullanpur-stadium': [[0, 12.0], [180, 10.5]],
+  'hpca-stadium': [[180, 11.0]],
+  'barsapara-stadium': [[0, 11.5], [180, 11.0]],
+  'aca-vdca-stadium': [[0, 11.5], [180, 11.5]],
+};
+
+function isUpperAisleCarvedByMonument(
+  venue: VenueConfig,
+  deg: number,
+  tRow: number
+): boolean {
+  if (venue.roofStyle === 'hpca-himachali-pagoda' && angularDistanceDeg(deg, 0) <= 14.5) {
+    return true;
+  }
+  if (tRow >= 0.46) {
+    const bays = PAVILION_UPPER_BAYS[venue.referenceSlug] ?? [];
+    if (bays.some(([bDeg, bHalf]) => angularDistanceDeg(deg, bDeg) <= bHalf + 0.6)) {
+      return true;
+    }
+  }
+  return false;
+}
 
 interface StadiumFootpathsProps {
   venue: VenueConfig;
@@ -34,18 +89,20 @@ function buildBalustradeCapTubeGeometry(
     pts.push(new THREE.Vector3(x, y, z));
   }
   const curve = new THREE.CatmullRomCurve3(pts, true);
-  return new THREE.TubeGeometry(curve, segments, 0.048, 8, true);
+  return new THREE.TubeGeometry(curve, segments, 0.046, 8, true);
 }
 
 /**
- * Builds a flat paved 360° oval footpath ring at a given radial range and elevation.
+ * Builds a paved 360° oval footpath ring at a given radial range and elevation,
+ * optionally conforming to upper-tier crest modulation (`useUpperCrestMod`).
  */
 function buildOvalWalkwayRingGeometry(
   rInner: number,
   rOuter: number,
   y: number,
   venue: VenueConfig,
-  segments = 160
+  segments = 160,
+  useUpperCrestMod = false
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -54,12 +111,13 @@ function buildOvalWalkwayRingGeometry(
   for (let i = 0; i <= segments; i++) {
     const u = i / segments;
     const theta = u * Math.PI * 2;
-    const [xIn, , zIn] = ovalPoint(rInner, theta, y, venue);
-    const [xOut, , zOut] = ovalPoint(rOuter, theta, y, venue);
+    const yEff = y + (useUpperCrestMod ? tierHeightMod(venue, theta, 1.0, 'upper') : 0);
+    const [xIn, , zIn] = ovalPoint(rInner, theta, yEff, venue);
+    const [xOut, , zOut] = ovalPoint(rOuter, theta, yEff, venue);
 
-    positions.push(xIn, y, zIn);
+    positions.push(xIn, yEff, zIn);
     uvs.push(u * 48, 0);
-    positions.push(xOut, y, zOut);
+    positions.push(xOut, yEff, zOut);
     uvs.push(u * 48, 1);
   }
 
@@ -87,12 +145,12 @@ function createGateSignTexture(gateNum: number, standShort: string): THREE.Canva
 
   ctx.fillStyle = '#0b1120';
   ctx.fillRect(0, 0, 512, 128);
-  ctx.strokeStyle = '#10b981';
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#7ef2b8';
+  ctx.lineWidth = 5;
   ctx.strokeRect(6, 6, 500, 116);
 
-  ctx.fillStyle = '#10b981';
-  ctx.font = '800 38px "Plus Jakarta Sans", sans-serif';
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '800 36px "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(`GATE ${gateNum} • ${standShort.toUpperCase()}`, 256, 64);
@@ -106,13 +164,14 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
   const isNight = timeOfDay === 'night';
   const { stands, tiers, architecture } = venue;
   const lowerTier = tiers.find((t) => t.id === 'lower')!;
+  const clubTier = tiers.find((t) => t.id === 'club');
   const upperTier = tiers.find((t) => t.id === 'upper')!;
 
-  // Refs for high-efficiency InstancedMeshes
   const lowerStairStepsRef = useRef<THREE.InstancedMesh>(null);
   const upperStairStepsRef = useRef<THREE.InstancedMesh>(null);
   const stairStepLightsRef = useRef<THREE.InstancedMesh>(null);
   const handrailsRef = useRef<THREE.InstancedMesh>(null);
+  const handrailPostsRef = useRef<THREE.InstancedMesh>(null);
   const soffitBeamsRef = useRef<THREE.InstancedMesh>(null);
   const soffitLightsRef = useRef<THREE.InstancedMesh>(null);
   const parapetPostsRef = useRef<THREE.InstancedMesh>(null);
@@ -122,30 +181,32 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
   const vomitoryThroatsRef = useRef<THREE.InstancedMesh>(null);
 
   const pavedPBR = useMemo(() => getPavedFootpathPBR(), []);
+  const stairPBR = useMemo(() => getStairTreadPBR(), []);
+  const apronPBR = useMemo(() => getServiceApronPBR(), []);
 
-  // Cycle 5: 360° Brushed Stainless-Steel Balustrade Top Cap Handrails
+  // Low-profile 360° Brushed Stainless-Steel Balustrade Top Cap Handrails
   const balustradeCapGeoms = useMemo(
     () => [
-      buildBalustradeCapTubeGeometry(1.55, lowerTier.elevationStartMeters + 0.9, venue, 'lower'),
+      buildBalustradeCapTubeGeometry(1.55, lowerTier.elevationStartMeters + 0.72, venue, 'lower'),
       buildBalustradeCapTubeGeometry(
-        architecture.corporateRingRadialInner - 0.5,
-        architecture.corporateRingBaseY + 0.75,
+        (clubTier?.radialStartMeters ?? architecture.corporateRingRadialInner) - 0.62,
+        (clubTier?.elevationStartMeters ?? architecture.corporateRingBaseY + 0.5) + 0.66,
         venue,
         'club'
       ),
       buildBalustradeCapTubeGeometry(
-        upperTier.radialStartMeters - 0.7,
-        upperTier.elevationStartMeters + 0.75,
+        upperTier.radialStartMeters - 0.72,
+        upperTier.elevationStartMeters + 0.68,
         venue,
         'upper'
       ),
     ],
-    [venue, lowerTier, upperTier, architecture]
+    [venue, lowerTier, clubTier, upperTier, architecture]
   );
 
-  // 1. All 360° Circumferential Footpaths & Concourse Walkways
+  // Circumferential Footpaths & Concourse Walkways
   const fieldServiceWalkwayGeom = useMemo(
-    () => buildOvalWalkwayRingGeometry(0.1, 2.5, 0.08, venue, 160),
+    () => buildOvalWalkwayRingGeometry(0.1, 2.5, 0.06, venue, 160),
     [venue]
   );
   const lowerFrontFootpathGeom = useMemo(
@@ -153,7 +214,7 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       buildOvalWalkwayRingGeometry(
         1.5,
         lowerTier.radialStartMeters - 0.1,
-        lowerTier.elevationStartMeters - 0.3,
+        lowerTier.elevationStartMeters - 0.28,
         venue,
         160
       ),
@@ -164,7 +225,7 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       buildOvalWalkwayRingGeometry(
         lowerTier.radialEndMeters + 0.4,
         lowerTier.radialEndMeters + 2.4,
-        lowerTier.elevationEndMeters + 0.35,
+        lowerTier.elevationEndMeters + 0.32,
         venue,
         160
       ),
@@ -175,7 +236,7 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       buildOvalWalkwayRingGeometry(
         architecture.corporateRingRadialInner - 0.3,
         architecture.corporateRingRadialInner + 0.8,
-        architecture.corporateRingBaseY + 0.55,
+        architecture.corporateRingBaseY + 0.52,
         venue,
         160
       ),
@@ -186,7 +247,7 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       buildOvalWalkwayRingGeometry(
         upperTier.radialStartMeters - 1.0,
         upperTier.radialStartMeters + 0.1,
-        upperTier.elevationStartMeters - 0.4,
+        upperTier.elevationStartMeters - 0.35,
         venue,
         160
       ),
@@ -196,10 +257,11 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
     () =>
       buildOvalWalkwayRingGeometry(
         upperTier.radialEndMeters + 0.4,
-        upperTier.radialEndMeters + 2.6,
-        upperTier.elevationEndMeters + 0.45,
+        upperTier.radialEndMeters + 2.5,
+        upperTier.elevationEndMeters + 0.35,
         venue,
-        160
+        160,
+        true
       ),
     [upperTier, venue]
   );
@@ -237,44 +299,45 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
     [architecture, venue]
   );
 
-  // Radial Staircase Aisles strictly along stand boundaries (never cutting through middle of seats)
-  const aisleAnglesDeg = useMemo(() => {
-    const angles: number[] = [];
-    for (const stand of stands) {
-      angles.push(stand.angleStartDeg);
-    }
-    return angles;
-  }, [stands]);
+  // Radial Staircase Aisles strictly along stand boundaries
+  const aisleAnglesDeg = useMemo(() => stands.map((stand) => stand.angleStartDeg), [stands]);
 
-  const lowerStepCount = aisleAnglesDeg.length * 22; // 352 individual concrete steps
-  const upperStepCount = aisleAnglesDeg.length * 24; // 384 individual concrete steps
-  const totalStepLightCount = aisleAnglesDeg.length * 22; // 352 glowing step-nosing strips
-  const handrailCount = aisleAnglesDeg.length * 2; // 32 brushed-steel center handrails
+  // 2 ergonomic half-riser granite steps per seating row
+  const stepsPerLowerAisle = Math.max(16, lowerTier.rows * 2);
+  const stepsPerUpperAisle = Math.max(18, upperTier.rows * 2);
+  const lowerStepCount = aisleAnglesDeg.length * stepsPerLowerAisle;
+  const upperStepCount = aisleAnglesDeg.length * stepsPerUpperAisle;
+  const totalStepLightCount =
+    aisleAnglesDeg.length * (lowerTier.rows + upperTier.rows);
+  const handrailSegsPerTier = 4;
+  const handrailCount = aisleAnglesDeg.length * 2 * handrailSegsPerTier;
+  const handrailPostCount = aisleAnglesDeg.length * 2 * (handrailSegsPerTier + 1);
 
   useEffect(() => {
     const dummy = new THREE.Object3D();
-    const lowerTier = tiers.find((t) => t.id === 'lower')!;
-    const upperTier = tiers.find((t) => t.id === 'upper')!;
 
-    // 1. Lower Bowl Radial 3D Staircases (22 crisp steps per aisle across all 16 aisles)
+    // 1. Lower Bowl Radial Granite Staircases (conforms flush to concrete risers, +0.035m proud)
     if (lowerStairStepsRef.current) {
       let idx = 0;
+      const rSpan = lowerTier.radialEndMeters - lowerTier.radialStartMeters + 0.3;
+      const stepDepth = Math.max(0.54, Math.min(0.92, (rSpan / stepsPerLowerAisle) * 1.04));
       for (const deg of aisleAnglesDeg) {
         const theta = (deg * Math.PI) / 180;
-        for (let s = 0; s < 22; s++) {
-          const t = s / 21;
-          const r =
-            lowerTier.radialStartMeters -
-            0.2 +
-            t * (lowerTier.radialEndMeters - lowerTier.radialStartMeters + 0.4);
-          const y =
-            lowerTier.elevationStartMeters -
-            0.25 +
-            t * (lowerTier.elevationEndMeters - lowerTier.elevationStartMeters + 0.35);
-          const [x, py, z] = ovalPoint(r, theta, y, venue);
+        const blockedBySight = venue.sightScreens.some(
+          (sc) => angularDistanceDeg(deg, sc.angleDeg) <= 4.8
+        );
+        for (let s = 0; s < stepsPerLowerAisle; s++) {
+          const t = s / Math.max(1, stepsPerLowerAisle - 1);
+          const skipSight = blockedBySight && t < 0.36;
+          const r = lowerTier.radialStartMeters - 0.15 + t * rSpan;
+          const yBase =
+            lowerTier.elevationStartMeters +
+            t * (lowerTier.elevationEndMeters - lowerTier.elevationStartMeters) +
+            tierHeightMod(venue, theta, t, 'lower');
+          const [x, py, z] = ovalPoint(r, theta, yBase + 0.035, venue);
           dummy.position.set(x, py, z);
           dummy.rotation.set(0, Math.atan2(-x, -z), 0);
-          dummy.scale.set(1, 1, 1);
+          dummy.scale.set(skipSight ? 0 : 1.16, skipSight ? 0 : 0.14, skipSight ? 0 : stepDepth);
           dummy.updateMatrix();
           lowerStairStepsRef.current.setMatrixAt(idx++, dummy.matrix);
         }
@@ -282,25 +345,25 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       lowerStairStepsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 2. Upper Bowl Radial 3D Staircases (24 crisp steps per aisle across all 16 aisles)
+    // 2. Upper Bowl Radial Granite Staircases (exact tierHeightMod conformance — ZERO floating dark blocks!)
     if (upperStairStepsRef.current) {
       let idx = 0;
+      const rSpan = upperTier.radialEndMeters - upperTier.radialStartMeters + 0.3;
+      const stepDepth = Math.max(0.54, Math.min(0.95, (rSpan / stepsPerUpperAisle) * 1.04));
       for (const deg of aisleAnglesDeg) {
         const theta = (deg * Math.PI) / 180;
-        for (let s = 0; s < 24; s++) {
-          const t = s / 23;
-          const r =
-            upperTier.radialStartMeters -
-            0.3 +
-            t * (upperTier.radialEndMeters - upperTier.radialStartMeters + 0.6);
-          const y =
-            upperTier.elevationStartMeters -
-            0.3 +
-            t * (upperTier.elevationEndMeters - upperTier.elevationStartMeters + 0.45);
-          const [x, py, z] = ovalPoint(r, theta, y, venue);
+        for (let s = 0; s < stepsPerUpperAisle; s++) {
+          const t = s / Math.max(1, stepsPerUpperAisle - 1);
+          const carved = isUpperAisleCarvedByMonument(venue, deg, t);
+          const r = upperTier.radialStartMeters - 0.15 + t * rSpan;
+          const yBase =
+            upperTier.elevationStartMeters +
+            t * (upperTier.elevationEndMeters - upperTier.elevationStartMeters) +
+            tierHeightMod(venue, theta, t, 'upper');
+          const [x, py, z] = ovalPoint(r, theta, yBase + 0.035, venue);
           dummy.position.set(x, py, z);
           dummy.rotation.set(0, Math.atan2(-x, -z), 0);
-          dummy.scale.set(1, 1, 1);
+          dummy.scale.set(carved ? 0 : 1.18, carved ? 0 : 0.14, carved ? 0 : stepDepth);
           dummy.updateMatrix();
           upperStairStepsRef.current.setMatrixAt(idx++, dummy.matrix);
         }
@@ -308,38 +371,49 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       upperStairStepsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 3. Illuminated Recessed LED Stair-Nosing Strips along every stand's footpaths
+    // 3. Slim Recessed Step-Edge LED / Photoluminescent Nosing Strips (exact tierHeightMod conformance)
     if (stairStepLightsRef.current) {
       let idx = 0;
       for (const deg of aisleAnglesDeg) {
         const theta = (deg * Math.PI) / 180;
-        // 11 lights on lower aisle + 11 on upper aisle
-        for (let s = 0; s < 11; s++) {
-          const t = s / 10;
+        const blockedBySight = venue.sightScreens.some(
+          (sc) => angularDistanceDeg(deg, sc.angleDeg) <= 4.8
+        );
+        for (let s = 0; s < lowerTier.rows; s++) {
+          const t = s / Math.max(1, lowerTier.rows - 1);
+          const skip = blockedBySight && t < 0.36;
           const rL =
-            lowerTier.radialStartMeters +
+            lowerTier.radialStartMeters -
+            0.22 +
             t * (lowerTier.radialEndMeters - lowerTier.radialStartMeters);
           const yL =
             lowerTier.elevationStartMeters +
             t * (lowerTier.elevationEndMeters - lowerTier.elevationStartMeters) +
-            0.05;
+            tierHeightMod(venue, theta, t, 'lower') +
+            0.105;
           const [xl, yl, zl] = ovalPoint(rL, theta, yL, venue);
           dummy.position.set(xl, yl, zl);
           dummy.rotation.set(0, Math.atan2(-xl, -zl), 0);
-          dummy.scale.set(1, 1, 1);
+          dummy.scale.set(skip ? 0 : 1, skip ? 0 : 1, skip ? 0 : 1);
           dummy.updateMatrix();
           stairStepLightsRef.current.setMatrixAt(idx++, dummy.matrix);
-
+        }
+        for (let s = 0; s < upperTier.rows; s++) {
+          const t = s / Math.max(1, upperTier.rows - 1);
+          const carved = isUpperAisleCarvedByMonument(venue, deg, t);
           const rU =
-            upperTier.radialStartMeters +
+            upperTier.radialStartMeters -
+            0.22 +
             t * (upperTier.radialEndMeters - upperTier.radialStartMeters);
           const yU =
             upperTier.elevationStartMeters +
             t * (upperTier.elevationEndMeters - upperTier.elevationStartMeters) +
-            0.08;
+            tierHeightMod(venue, theta, t, 'upper') +
+            0.105;
           const [xu, yu, zu] = ovalPoint(rU, theta, yU, venue);
           dummy.position.set(xu, yu, zu);
           dummy.rotation.set(0, Math.atan2(-xu, -zu), 0);
+          dummy.scale.set(carved ? 0 : 1, carved ? 0 : 1, carved ? 0 : 1);
           dummy.updateMatrix();
           stairStepLightsRef.current.setMatrixAt(idx++, dummy.matrix);
         }
@@ -347,40 +421,78 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       stairStepLightsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 4. Stainless-Steel Center Staircase Handrails (Lower + Upper Bowls)
-    if (handrailsRef.current) {
-      let idx = 0;
+    // 4. Brushed Stainless-Steel Central Staircase Handrails + Vertical Stanchion Posts
+    if (handrailsRef.current && handrailPostsRef.current) {
+      let rIdx = 0;
+      let pIdx = 0;
       for (const deg of aisleAnglesDeg) {
         const theta = (deg * Math.PI) / 180;
+        const blockedBySight = venue.sightScreens.some(
+          (sc) => angularDistanceDeg(deg, sc.angleDeg) <= 4.8
+        );
         for (const tier of [lowerTier, upperTier]) {
-          const p0 = new THREE.Vector3(
-            ...ovalPoint(tier.radialStartMeters, theta, tier.elevationStartMeters + 0.95, venue)
-          );
-          const p1 = new THREE.Vector3(
-            ...ovalPoint(tier.radialEndMeters, theta, tier.elevationEndMeters + 0.95, venue)
-          );
-          const mid = p0.clone().add(p1).multiplyScalar(0.5);
-          dummy.position.copy(mid);
-          dummy.lookAt(p1);
-          dummy.scale.set(1, 1, p1.distanceTo(p0));
-          dummy.updateMatrix();
-          handrailsRef.current.setMatrixAt(idx++, dummy.matrix);
+          for (let seg = 0; seg < handrailSegsPerTier; seg++) {
+            const t0 = seg / handrailSegsPerTier;
+            const t1 = (seg + 1) / handrailSegsPerTier;
+            const hide =
+              (tier.id === 'lower' && blockedBySight && t0 < 0.36) ||
+              (tier.id === 'upper' && isUpperAisleCarvedByMonument(venue, deg, t1));
+
+            const r0 = tier.radialStartMeters + t0 * (tier.radialEndMeters - tier.radialStartMeters);
+            const r1 = tier.radialStartMeters + t1 * (tier.radialEndMeters - tier.radialStartMeters);
+            const y0 =
+              tier.elevationStartMeters +
+              t0 * (tier.elevationEndMeters - tier.elevationStartMeters) +
+              tierHeightMod(venue, theta, t0, tier.id) +
+              0.82;
+            const y1 =
+              tier.elevationStartMeters +
+              t1 * (tier.elevationEndMeters - tier.elevationStartMeters) +
+              tierHeightMod(venue, theta, t1, tier.id) +
+              0.82;
+
+            const p0 = new THREE.Vector3(...ovalPoint(r0, theta, y0, venue));
+            const p1 = new THREE.Vector3(...ovalPoint(r1, theta, y1, venue));
+            const mid = p0.clone().add(p1).multiplyScalar(0.5);
+            dummy.position.copy(mid);
+            dummy.lookAt(p1);
+            dummy.scale.set(hide ? 0 : 1, hide ? 0 : 1, hide ? 0 : p1.distanceTo(p0));
+            dummy.updateMatrix();
+            handrailsRef.current.setMatrixAt(rIdx++, dummy.matrix);
+
+            // Vertical handrail post at segment start
+            dummy.position.set(p0.x, p0.y - 0.38, p0.z);
+            dummy.rotation.set(0, 0, 0);
+            dummy.scale.set(hide ? 0 : 1, hide ? 0 : 1, hide ? 0 : 1);
+            dummy.updateMatrix();
+            handrailPostsRef.current.setMatrixAt(pIdx++, dummy.matrix);
+
+            if (seg === handrailSegsPerTier - 1) {
+              dummy.position.set(p1.x, p1.y - 0.38, p1.z);
+              dummy.rotation.set(0, 0, 0);
+              dummy.scale.set(hide ? 0 : 1, hide ? 0 : 1, hide ? 0 : 1);
+              dummy.updateMatrix();
+              handrailPostsRef.current.setMatrixAt(pIdx++, dummy.matrix);
+            }
+          }
         }
       }
       handrailsRef.current.instanceMatrix.needsUpdate = true;
+      handrailPostsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 5. Corporate Overhang Structural Soffit Beams & Warm Recessed Downlights (visible from Lower Bowl back rows!)
+    // 5. Corporate Overhang Thin Structural Soffit Ribs & Warm Downlights
     if (soffitBeamsRef.current && soffitLightsRef.current) {
       const beamCount = 48;
+      const soffitY =
+        (clubTier?.elevationStartMeters ?? architecture.corporateRingBaseY + 0.5) - 0.82;
+      const soffitRIn =
+        (clubTier?.radialStartMeters ?? architecture.corporateRingRadialInner) - 0.4;
+      const soffitROut = Math.max(soffitRIn + 1.4, lowerTier.radialEndMeters + 1.2);
       for (let i = 0; i < beamCount; i++) {
         const theta = (i / beamCount) * Math.PI * 2;
-        const pIn = new THREE.Vector3(
-          ...ovalPoint(architecture.corporateRingRadialInner - 0.2, theta, architecture.corporateRingBaseY - 0.45, venue)
-        );
-        const pOut = new THREE.Vector3(
-          ...ovalPoint(architecture.corporateRingRadialOuter - 1.5, theta, architecture.corporateRingBaseY - 0.2, venue)
-        );
+        const pIn = new THREE.Vector3(...ovalPoint(soffitRIn, theta, soffitY, venue));
+        const pOut = new THREE.Vector3(...ovalPoint(soffitROut, theta, soffitY, venue));
         const mid = pIn.clone().add(pOut).multiplyScalar(0.5);
         dummy.position.copy(mid);
         dummy.lookAt(pOut);
@@ -388,14 +500,8 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
         dummy.updateMatrix();
         soffitBeamsRef.current.setMatrixAt(i, dummy.matrix);
 
-        // Recessed ceiling downlight centered between beams over the Lower Bowl rear footpath
         const lTheta = ((i + 0.5) / beamCount) * Math.PI * 2;
-        const [lx, ly, lz] = ovalPoint(
-          architecture.corporateRingRadialInner + 3.0,
-          lTheta,
-          architecture.corporateRingBaseY - 0.32,
-          venue
-        );
+        const [lx, ly, lz] = ovalPoint(soffitRIn + 1.6, lTheta, soffitY + 0.04, venue);
         dummy.position.set(lx, ly, lz);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(1, 1, 1);
@@ -406,19 +512,29 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       soffitLightsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 6. Stainless-Steel Front Parapet Stanchion Posts (Lower, Club, Upper front walkways)
+    // 6. Stainless-Steel Front Parapet Stanchion Posts
     if (parapetPostsRef.current) {
       let idx = 0;
-      const ringSpecs: [number, number][] = [
-        [1.55, lowerTier.elevationStartMeters + 0.2],
-        [architecture.corporateRingRadialInner - 0.25, architecture.corporateRingBaseY + 1.0],
-        [upperTier.radialStartMeters - 0.8, upperTier.elevationStartMeters + 0.1],
-        [upperTier.radialEndMeters + 2.2, upperTier.elevationEndMeters + 0.95],
+      const ringSpecs: [number, number, 'none' | 'upperFront' | 'upperRear'][] = [
+        [1.55, lowerTier.elevationStartMeters + 0.24, 'none'],
+        [
+          (clubTier?.radialStartMeters ?? architecture.corporateRingRadialInner) - 0.62,
+          (clubTier?.elevationStartMeters ?? architecture.corporateRingBaseY + 0.5) + 0.18,
+          'none',
+        ],
+        [upperTier.radialStartMeters - 0.72, upperTier.elevationStartMeters + 0.2, 'upperFront'],
+        [upperTier.radialEndMeters + 2.0, upperTier.elevationEndMeters + 0.65, 'upperRear'],
       ];
-      for (const [r, y] of ringSpecs) {
+      for (const [r, y, modMode] of ringSpecs) {
         for (let i = 0; i < 48; i++) {
           const theta = (i / 48) * Math.PI * 2;
-          const [px, py, pz] = ovalPoint(r, theta, y, venue);
+          const yMod =
+            modMode === 'upperRear'
+              ? tierHeightMod(venue, theta, 1.0, 'upper')
+              : modMode === 'upperFront'
+                ? tierHeightMod(venue, theta, 0.0, 'upper')
+                : 0;
+          const [px, py, pz] = ovalPoint(r, theta, y + yMod, venue);
           dummy.position.set(px, py, pz);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.set(1, 1, 1);
@@ -429,7 +545,7 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       parapetPostsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // 7. Ground-Level Approach Sidewalk Streetlamps around outer perimeter
+    // 7. Ground-Level Approach Sidewalk Streetlamps
     if (groundLampsRef.current && groundLampBulbsRef.current) {
       const lampCount = 40;
       const lampR = architecture.roofOuterRadialOffset + 40.5;
@@ -451,15 +567,17 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       groundLampBulbsRef.current.instanceMatrix.needsUpdate = true;
     }
 
-    // Cycle 5: Recessed Architectural Vomitory Entry Tunnels strictly along stand boundary aisles
+    // 8. Recessed Precast Concrete Vomitory Entry Tunnels on Radial Aisles
     if (vomitoryFramesRef.current && vomitoryThroatsRef.current) {
       let vIdx = 0;
       for (const deg of aisleAnglesDeg) {
         const th = (deg * Math.PI) / 180;
         for (const [tierCfg, tRow] of [
           [lowerTier, 0.48],
-          [upperTier, 0.45],
+          [upperTier, 0.44],
         ] as const) {
+          const hide =
+            tierCfg.id === 'upper' && isUpperAisleCarvedByMonument(venue, deg, tRow);
           const rOff =
             tierCfg.radialStartMeters +
             tRow * (tierCfg.radialEndMeters - tierCfg.radialStartMeters);
@@ -470,17 +588,15 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
           const [vx, vy, vz] = ovalPoint(rOff, th, yElev, venue);
           const yaw = Math.atan2(-vx, -vz);
 
-          // Recessed concrete portal hood tucked into aisle slope
-          dummy.position.set(vx, vy + 0.42, vz);
+          dummy.position.set(vx, vy + 0.14, vz);
           dummy.rotation.set(0, yaw, 0);
-          dummy.scale.set(1, 1, 1);
+          dummy.scale.set(hide ? 0 : 1, hide ? 0 : 1, hide ? 0 : 1);
           dummy.updateMatrix();
           vomitoryFramesRef.current.setMatrixAt(vIdx, dummy.matrix);
 
-          // Deep matte-black concourse tunnel throat slightly forward facing the pitch
           dummy.position.set(
             vx + Math.sin(yaw) * 0.08,
-            vy + 0.34,
+            vy + 0.09,
             vz + Math.cos(yaw) * 0.08
           );
           dummy.updateMatrix();
@@ -491,9 +607,18 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       vomitoryFramesRef.current.instanceMatrix.needsUpdate = true;
       vomitoryThroatsRef.current.instanceMatrix.needsUpdate = true;
     }
-  }, [aisleAnglesDeg, tiers, venue, architecture, lowerTier, upperTier]);
+  }, [
+    aisleAnglesDeg,
+    tiers,
+    venue,
+    architecture,
+    lowerTier,
+    clubTier,
+    upperTier,
+    stepsPerLowerAisle,
+    stepsPerUpperAisle,
+  ]);
 
-  // 8 Grand Exterior Pedestrian Entry Ramps & Gate Arches (one per stand connecting 12m podium to ground footpath)
   const gateRamps = useMemo(() => {
     return stands.map((stand, i) => ({
       stand,
@@ -503,7 +628,6 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
     }));
   }, [stands]);
 
-  // Clean GPU geometry & gate texture disposal on venue switch / unmount
   useEffect(() => {
     return () => {
       fieldServiceWalkwayGeom.dispose();
@@ -534,12 +658,20 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
 
   return (
     <group name="stadium-footpaths-and-circulation">
-      {/* 360° Field-Side Service Footpath & Drainage Apron */}
-      <mesh geometry={fieldServiceWalkwayGeom} receiveShadow>
-        <meshStandardMaterial color="#1f2937" roughness={0.9} />
+      {/* 360° Field-Side Textured EPDM Service Footpath & Drainage Apron */}
+      <mesh geometry={fieldServiceWalkwayGeom} frustumCulled={false} receiveShadow>
+        <meshStandardMaterial
+          map={apronPBR.map}
+          roughnessMap={apronPBR.roughnessMap}
+          normalMap={apronPBR.normalMap}
+          normalScale={APRON_NORMAL_SCALE}
+          color="#46584f"
+          roughness={0.92}
+          metalness={0.02}
+        />
       </mesh>
 
-      {/* 360° Lower Bowl Front Walkway, Rear Concourse, Club Promenade, Upper Front & Rear Footpaths */}
+      {/* 360° Honed Granite Concourses, Tier Front Walkways & Podium Promenade */}
       {[
         lowerFrontFootpathGeom,
         lowerBackConcourseGeom,
@@ -549,125 +681,166 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
         podiumPromenadeGeom,
         groundOuterSidewalkGeom,
       ].map((geom, idx) => (
-        <mesh key={idx} geometry={geom} receiveShadow>
+        <mesh key={idx} geometry={geom} frustumCulled={false} receiveShadow>
           <meshStandardMaterial
             map={pavedPBR.map}
             roughnessMap={pavedPBR.roughnessMap}
             normalMap={pavedPBR.normalMap}
             normalScale={PAVED_NORMAL_SCALE}
             aoMap={pavedPBR.aoMap}
-            aoMapIntensity={0.7}
-            roughness={0.86}
+            aoMapIntensity={0.72}
+            roughness={0.85}
             metalness={0.04}
           />
         </mesh>
       ))}
 
       {/* Ground-Level Perimeter Approach Roadway */}
-      <mesh geometry={groundApproachRoadGeom} receiveShadow>
+      <mesh geometry={groundApproachRoadGeom} frustumCulled={false} receiveShadow>
         <meshStandardMaterial color="#1e2430" roughness={0.92} />
       </mesh>
 
-      {/* Sight-Screen Rear Technical & Broadcast Camera Decks (North & South Dead Zones) */}
-      {[-1, 1].map((dir) => (
-        <mesh
-          key={dir}
-          position={[0, 3.6, dir * (venue.field.semiMajorZ + 8.0)]}
-          receiveShadow
-        >
-          <boxGeometry args={[16, 0.5, 9.0]} />
-          <meshStandardMaterial color="#1e293b" roughness={0.82} metalness={0.2} />
-        </mesh>
-      ))}
-
-      {/* 3D Radial Concrete Staircases — Lower Bowl (1.2m crisp aisles, 352 steps) */}
+      {/* 3D Radial Bush-Hammered Granite Staircases — Lower Bowl */}
       <instancedMesh
         ref={lowerStairStepsRef}
         args={[undefined, undefined, lowerStepCount]}
+        frustumCulled={false}
         receiveShadow
       >
-        <boxGeometry args={[1.28, 0.42, 1.15]} />
-        <meshStandardMaterial color="#64748b" roughness={0.84} metalness={0.08} />
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial
+          map={stairPBR.map}
+          roughnessMap={stairPBR.roughnessMap}
+          normalMap={stairPBR.normalMap}
+          normalScale={STAIR_NORMAL_SCALE}
+          aoMap={stairPBR.aoMap}
+          aoMapIntensity={0.75}
+          roughness={0.84}
+          metalness={0.06}
+        />
       </instancedMesh>
 
-      {/* 3D Radial Concrete Staircases — Upper Bowl (1.2m crisp aisles, 384 steps) */}
+      {/* 3D Radial Bush-Hammered Granite Staircases — Upper Bowl */}
       <instancedMesh
         ref={upperStairStepsRef}
         args={[undefined, undefined, upperStepCount]}
+        frustumCulled={false}
         receiveShadow
       >
-        <boxGeometry args={[1.32, 0.65, 1.2]} />
-        <meshStandardMaterial color="#64748b" roughness={0.84} metalness={0.08} />
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial
+          map={stairPBR.map}
+          roughnessMap={stairPBR.roughnessMap}
+          normalMap={stairPBR.normalMap}
+          normalScale={STAIR_NORMAL_SCALE}
+          aoMap={stairPBR.aoMap}
+          aoMapIntensity={0.75}
+          roughness={0.84}
+          metalness={0.06}
+        />
       </instancedMesh>
 
-      {/* Anti-Slip Yellow/White LED Stair-Nosing Strips on Every Footpath */}
+      {/* Slim Recessed Photoluminescent / LED Step-Edge Nosing Strips */}
       <instancedMesh
         ref={stairStepLightsRef}
         args={[undefined, undefined, totalStepLightCount]}
+        frustumCulled={false}
       >
-        <boxGeometry args={[1.2, 0.07, 0.12]} />
+        <boxGeometry args={[1.12, 0.024, 0.055]} />
         <meshStandardMaterial
-          color="#fef08a"
-          emissive={isNight ? '#fbbf24' : '#ca8a04'}
-          emissiveIntensity={isNight ? 1.45 : 0.18}
+          color="#f8e3a1"
+          emissive={isNight ? '#f59e0b' : '#b45309'}
+          emissiveIntensity={isNight ? 1.15 : 0.08}
+          roughness={0.38}
+          metalness={0.42}
           toneMapped={!isNight}
         />
       </instancedMesh>
 
-      {/* Stainless-steel aisle handrails kept recessed so they never slice across Seat POV */}
+      {/* Brushed Stainless-Steel Radial Aisle Center Handrails + Stanchion Posts */}
       <instancedMesh
         ref={handrailsRef}
         args={[undefined, undefined, handrailCount]}
-        visible={false}
+        frustumCulled={false}
       >
-        <boxGeometry args={[0.09, 0.09, 1]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.28} metalness={0.85} />
+        <boxGeometry args={[0.048, 0.048, 1]} />
+        <meshStandardMaterial color="#d4dde7" roughness={0.25} metalness={0.88} />
+      </instancedMesh>
+      <instancedMesh
+        ref={handrailPostsRef}
+        args={[undefined, undefined, handrailPostCount]}
+        frustumCulled={false}
+      >
+        <cylinderGeometry args={[0.024, 0.028, 0.78, 6]} />
+        <meshStandardMaterial color="#94a3b8" roughness={0.32} metalness={0.85} />
       </instancedMesh>
 
-      {/* Corporate Deck Overhang Radial Soffit Beams */}
-      <instancedMesh ref={soffitBeamsRef} args={[undefined, undefined, 48]}>
-        <boxGeometry args={[0.45, 0.45, 1]} />
+      {/* Corporate Deck Overhang Thin Structural Soffit Ribs */}
+      <instancedMesh
+        ref={soffitBeamsRef}
+        args={[undefined, undefined, 48]}
+        frustumCulled={false}
+      >
+        <boxGeometry args={[0.32, 0.16, 1]} />
         <meshStandardMaterial color="#0f172a" roughness={0.6} metalness={0.35} />
       </instancedMesh>
 
-      {/* Warm Recessed Soffit Downlights Illuminating Lower Bowl Back-Row Footpaths */}
-      <instancedMesh ref={soffitLightsRef} args={[undefined, undefined, 48]}>
-        <cylinderGeometry args={[0.42, 0.42, 0.12, 8]} />
+      {/* Warm Recessed Soffit Downlights */}
+      <instancedMesh
+        ref={soffitLightsRef}
+        args={[undefined, undefined, 48]}
+        frustumCulled={false}
+      >
+        <cylinderGeometry args={[0.4, 0.4, 0.1, 8]} />
         <meshStandardMaterial
           color="#fef3c7"
           emissive="#fde68a"
-          emissiveIntensity={isNight ? 2.2 : 0.35}
+          emissiveIntensity={isNight ? 2.1 : 0.3}
           toneMapped={!isNight}
         />
       </instancedMesh>
 
-      {/* Brushed-Steel Balustrade Stanchion Posts around All 4 Tier Walkways */}
-      <instancedMesh ref={parapetPostsRef} args={[undefined, undefined, 192]}>
-        <cylinderGeometry args={[0.06, 0.06, 1.05, 6]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.3} metalness={0.85} />
+      {/* Brushed-Steel Balustrade Stanchion Posts */}
+      <instancedMesh
+        ref={parapetPostsRef}
+        args={[undefined, undefined, 192]}
+        frustumCulled={false}
+      >
+        <cylinderGeometry args={[0.052, 0.056, 1.02, 6]} />
+        <meshStandardMaterial color="#cbd5e1" roughness={0.28} metalness={0.86} />
       </instancedMesh>
 
-      {/* Cycle 5: 360° Brushed Stainless-Steel Balustrade Top Cap Handrails */}
+      {/* 360° Brushed Stainless-Steel Balustrade Top Cap Handrails */}
       {balustradeCapGeoms.map((geom, idx) => (
-        <mesh key={`cap-${idx}`} geometry={geom}>
+        <mesh key={`cap-${idx}`} geometry={geom} frustumCulled={false}>
           <meshStandardMaterial color="#dbe4ee" roughness={0.22} metalness={0.9} />
         </mesh>
       ))}
 
-      {/* Cycle 5: Recessed Architectural Vomitory Entry Tunnels on Radial Aisles */}
+      {/* Recessed Architectural Precast Concrete Vomitory Entry Tunnels */}
       <instancedMesh
         ref={vomitoryFramesRef}
         args={[undefined, undefined, aisleAnglesDeg.length * 2]}
+        frustumCulled={false}
         receiveShadow
       >
-        <boxGeometry args={[1.55, 1.45, 1.65]} />
-        <meshStandardMaterial color="#64748b" roughness={0.82} metalness={0.12} />
+        <boxGeometry args={[1.36, 0.68, 1.38]} />
+        <meshStandardMaterial
+          map={pavedPBR.map}
+          roughnessMap={pavedPBR.roughnessMap}
+          normalMap={pavedPBR.normalMap}
+          normalScale={PAVED_NORMAL_SCALE}
+          color="#94a3b8"
+          roughness={0.82}
+          metalness={0.08}
+        />
       </instancedMesh>
       <instancedMesh
         ref={vomitoryThroatsRef}
         args={[undefined, undefined, aisleAnglesDeg.length * 2]}
+        frustumCulled={false}
       >
-        <boxGeometry args={[1.18, 1.18, 1.72]} />
+        <boxGeometry args={[1.06, 0.56, 1.44]} />
         <meshStandardMaterial color="#050811" roughness={0.98} metalness={0.02} />
       </instancedMesh>
 
@@ -687,14 +860,16 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
         const mid = pTop.clone().add(pBot).multiplyScalar(0.5);
         const rampLen = pTop.distanceTo(pBot);
         const rotY = Math.atan2(pBot.x - pTop.x, pBot.z - pTop.z);
-        const slopeAngle = Math.atan2(pTop.y - pBot.y, Math.hypot(pBot.x - pTop.x, pBot.z - pTop.z));
+        const slopeAngle = Math.atan2(
+          pTop.y - pBot.y,
+          Math.hypot(pBot.x - pTop.x, pBot.z - pTop.z)
+        );
         const [gx, , gz] = ovalPoint(architecture.roofOuterRadialOffset + 21.5, angleRad, 0, venue);
 
         return (
           <group key={stand.id}>
-            {/* Sloped Pedestrian Ramp Deck */}
             <group position={[mid.x, mid.y, mid.z]} rotation={[0, rotY, 0]}>
-              <mesh rotation={[slopeAngle, 0, 0]} receiveShadow castShadow>
+              <mesh rotation={[slopeAngle, 0, 0]} frustumCulled={false} receiveShadow castShadow>
                 <boxGeometry args={[12.5, 0.65, rampLen]} />
                 <meshStandardMaterial
                   map={pavedPBR.map}
@@ -707,12 +882,12 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
                   metalness={0.04}
                 />
               </mesh>
-              {/* Ramp Safety Side Walls */}
               {[-6.1, 6.1].map((sideX, sIdx) => (
                 <mesh
                   key={sIdx}
                   position={[sideX, 0.75, 0]}
                   rotation={[slopeAngle, 0, 0]}
+                  frustumCulled={false}
                 >
                   <boxGeometry args={[0.35, 1.15, rampLen]} />
                   <meshStandardMaterial color="#94a3b8" roughness={0.45} metalness={0.55} />
@@ -720,22 +895,20 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
               ))}
             </group>
 
-            {/* Illuminated Gate Portal Arch on the 12m Podium Promenade */}
             <group position={[gx, 4.4, gz]} rotation={[0, rotY, 0]}>
-              <mesh position={[-6.4, -0.4, 0]}>
+              <mesh position={[-6.4, -0.4, 0]} frustumCulled={false}>
                 <boxGeometry args={[0.85, 6.8, 0.95]} />
                 <meshStandardMaterial color="#334155" roughness={0.45} metalness={0.65} />
               </mesh>
-              <mesh position={[6.4, -0.4, 0]}>
+              <mesh position={[6.4, -0.4, 0]} frustumCulled={false}>
                 <boxGeometry args={[0.85, 6.8, 0.95]} />
                 <meshStandardMaterial color="#334155" roughness={0.45} metalness={0.65} />
               </mesh>
-              <mesh position={[0, 3.1, 0]}>
+              <mesh position={[0, 3.1, 0]} frustumCulled={false}>
                 <boxGeometry args={[13.8, 1.9, 1.1]} />
                 <meshStandardMaterial color="#0f172a" roughness={0.45} metalness={0.6} />
               </mesh>
-              {/* Front & Back Illuminated Gate Sign */}
-              <mesh position={[0, 3.1, 0.58]}>
+              <mesh position={[0, 3.1, 0.58]} frustumCulled={false}>
                 <planeGeometry args={[12.4, 1.6]} />
                 <meshStandardMaterial
                   map={signTex}
@@ -745,7 +918,7 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
                   toneMapped={!isNight}
                 />
               </mesh>
-              <mesh position={[0, 3.1, -0.58]} rotation={[0, Math.PI, 0]}>
+              <mesh position={[0, 3.1, -0.58]} rotation={[0, Math.PI, 0]} frustumCulled={false}>
                 <planeGeometry args={[12.4, 1.6]} />
                 <meshStandardMaterial
                   map={signTex}
@@ -761,11 +934,15 @@ export function StadiumFootpaths({ venue, timeOfDay }: StadiumFootpathsProps) {
       })}
 
       {/* 40 Outer Approach Sidewalk Streetlamps */}
-      <instancedMesh ref={groundLampsRef} args={[undefined, undefined, 40]}>
+      <instancedMesh ref={groundLampsRef} args={[undefined, undefined, 40]} frustumCulled={false}>
         <cylinderGeometry args={[0.14, 0.2, 7.6, 6]} />
         <meshStandardMaterial color="#475569" roughness={0.45} metalness={0.7} />
       </instancedMesh>
-      <instancedMesh ref={groundLampBulbsRef} args={[undefined, undefined, 40]}>
+      <instancedMesh
+        ref={groundLampBulbsRef}
+        args={[undefined, undefined, 40]}
+        frustumCulled={false}
+      >
         <sphereGeometry args={[0.42, 8, 8]} />
         <meshStandardMaterial
           color="#fef3c7"

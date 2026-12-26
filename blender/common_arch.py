@@ -41,6 +41,12 @@ def tier_height_mod(spec: dict[str, Any], theta: float, t_row: float, tier_id: s
         # Lower western stands (theta ~ 3*pi/2) for coastal airflow
         west_factor = max(0.0, -math.sin(theta))
         return -west_factor * 3.2 * t_row
+    if style == "sawai-mansingh-open":
+        # Low-slung open East/West wings; taller North & South heritage pavilions
+        return -abs(math.sin(theta)) * 3.6 * t_row
+    if style == "hpca-himachali-pagoda":
+        # Lower northern/eastern valley side so Dhauladhar snow peaks dominate skyline
+        return -max(0.0, math.cos(theta - 0.55)) * 2.2 * t_row
     return 0.0
 
 
@@ -277,20 +283,240 @@ def build_chamfered_riser_bowl(
     dr = (r1 - r0) / max(1, nrows - 1)
     dy = (y1 - y0) / max(1, nrows - 1)
 
-    profile: list[tuple[float, float]] = [(r0 - 1.2, base_y), (r0 - 1.2, y0 - 0.15)]
+    profile: list[tuple[float, float, float]] = [(r0 - 1.2, base_y, 0.0), (r0 - 1.2, y0 - 0.15, 0.0)]
     for s in range(nrows):
         sr = r0 + s * dr - dr * 0.45
         sy = y0 + s * dy
+        t_step = s / max(1, nrows - 1)
         # Subtle 8cm chamfered lip on each concrete step nosing
-        profile.append((sr, sy - 0.08))
-        profile.append((sr + 0.08, sy))
-        profile.append((sr + dr * 0.92, sy))
-    profile.extend([(r1 + 2.0, y1 + 0.35), (r1 + 2.0, base_y)])
+        profile.append((sr, sy - 0.08, t_step))
+        profile.append((sr + 0.08, sy, t_step))
+        profile.append((sr + dr * 0.92, sy, t_step))
+    profile.extend([(r1 + 2.0, y1 + 0.35, 1.0), (r1 + 2.0, base_y, 1.0)])
 
-    def mod(theta: float, v: float) -> float:
-        return tier_height_mod(spec, theta, v, tier_id)
+    mesh = ArchMesh(name, "mat_concrete")
+    plen = len(profile)
+    verts: list[tuple[float, float, float]] = []
+    uvs: list[tuple[float, float]] = []
+    for i in range(segments + 1):
+        u = i / segments
+        th = (0.0 if i == segments else u * math.tau)
+        for j in range(plen):
+            r, y, t_r = profile[j]
+            v = j / max(1, plen - 1)
+            dy_mod = tier_height_mod(spec, th, t_r, tier_id)
+            verts.append(oval_pt(spec, r, th, y + dy_mod))
+            uvs.append((u * 24.0, v))
 
-    return build_oval_loft(name, "mat_concrete", spec, profile, segments, mod, u_repeat=24.0)
+    accum_n = [[0.0, 0.0, 0.0] for _ in range(len(verts))]
+    indices: list[int] = []
+    for i in range(segments):
+        row_a = i * plen
+        row_b = (i + 1) * plen
+        for j in range(plen - 1):
+            a, b, c, d = row_a + j, row_a + j + 1, row_b + j + 1, row_b + j
+            indices.extend([a, b, c, a, c, d])
+            p0, p1, p2 = verts[a], verts[b], verts[c]
+            ux, uy, uz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+            vx, vy, vz = p2[0] - p0[0], p2[1] - p0[1], p2[2] - p0[2]
+            nx, ny, nz = uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx
+            for idx in (a, b, c, d):
+                accum_n[idx][0] += nx
+                accum_n[idx][1] += ny
+                accum_n[idx][2] += nz
+
+    for j in range(plen):
+        a, b = j, segments * plen + j
+        s_n = [accum_n[a][k] + accum_n[b][k] for k in range(3)]
+        accum_n[a] = s_n
+        accum_n[b] = s_n
+
+    mesh.positions = verts
+    mesh.normals = [
+        (nx / (math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0),
+         ny / (math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0),
+         nz / (math.sqrt(nx * nx + ny * ny + nz * nz) or 1.0))
+        for nx, ny, nz in accum_n
+    ]
+    mesh.uvs = uvs
+    mesh.indices = indices
+    return mesh
+
+
+def build_corporate_ring_and_glass(
+    ring_name: str,
+    glass_name: str,
+    spec: dict[str, Any],
+    segments: int = 108,
+) -> list[ArchMesh]:
+    """Guaranteed sightline-clear mid-tier Club/Corporate deck & rear suite glazing."""
+    cr0, cr1 = spec["clubR"]
+    cy0, cy1 = spec["clubY"]
+    corp_prof = [
+        (cr0 - 0.6, cy0 - 0.75),
+        (cr0 - 0.6, cy0 - 0.1),
+        (cr0, cy0 - 0.1),
+        (cr1 + 1.2, cy1 + 0.15),
+        (cr1 + 5.2, cy1 + 0.15),
+        (cr1 + 5.2, cy1 + 3.3),
+        (cr1 + 1.2, cy1 + 3.3),
+    ]
+    glass_prof = [(cr1 + 1.35, cy1 + 0.15), (cr1 + 1.35, cy1 + 3.15)]
+    return [
+        build_oval_loft(ring_name, "mat_dark_steel", spec, corp_prof, segments),
+        build_oval_loft(glass_name, "mat_glass", spec, glass_prof, segments),
+    ]
+
+
+PAVILION_BAYS: dict[str, list[tuple[float, float]]] = {
+    "narendra-modi-stadium": [(0.0, 12.0), (180.0, 12.0)],
+    "wankhede-stadium": [(0.0, 12.0), (180.0, 11.0)],
+    "m-chinnaswamy-stadium": [(0.0, 12.0)],
+    "eden-gardens": [(270.0, 13.0)],
+    "ma-chidambaram-stadium": [(0.0, 11.0), (180.0, 10.0), (315.0, 10.0)],
+    "arun-jaitley-stadium": [(0.0, 11.0), (180.0, 12.0), (225.0, 9.0)],
+    "rajiv-gandhi-stadium": [(0.0, 11.5), (180.0, 12.0)],
+    "ekana-stadium": [(0.0, 12.0), (180.0, 12.0)],
+    "sawai-mansingh-stadium": [(0.0, 11.5), (180.0, 12.0)],
+    "mullanpur-stadium": [(0.0, 12.0), (180.0, 10.5)],
+    "hpca-stadium": [(180.0, 11.0)],
+    "barsapara-stadium": [(0.0, 11.5), (180.0, 11.0)],
+    "aca-vdca-stadium": [(0.0, 11.5), (180.0, 11.5)],
+}
+
+
+def _add_curved_arc_box(
+    mesh: ArchMesh,
+    spec: dict[str, Any],
+    r_in: float,
+    r_out: float,
+    y_bot: float,
+    y_top: float,
+    deg0: float,
+    deg1: float,
+    segs: int = 8,
+    u_rep: float = 4.0,
+):
+    """Watertight curved wedge shell following oval_pt() strictly between r_in..r_out and y_bot..y_top."""
+    for i in range(segs):
+        u0, u1 = i / segs, (i + 1) / segs
+        t0 = math.radians(deg0 + u0 * (deg1 - deg0))
+        t1 = math.radians(deg0 + u1 * (deg1 - deg0))
+        p_ib0 = oval_pt(spec, r_in, t0, y_bot)
+        p_ib1 = oval_pt(spec, r_in, t1, y_bot)
+        p_it0 = oval_pt(spec, r_in, t0, y_top)
+        p_it1 = oval_pt(spec, r_in, t1, y_top)
+        p_ob0 = oval_pt(spec, r_out, t0, y_bot)
+        p_ob1 = oval_pt(spec, r_out, t1, y_bot)
+        p_ot0 = oval_pt(spec, r_out, t0, y_top)
+        p_ot1 = oval_pt(spec, r_out, t1, y_top)
+        uv0, uv1 = u0 * u_rep, u1 * u_rep
+        # Pitch-facing inner face
+        mesh.add_quad(p_ib0, p_it0, p_it1, p_ib1, (uv0, 0.0), (uv0, 1.0), (uv1, 1.0), (uv1, 0.0))
+        # Outer back face
+        mesh.add_quad(p_ob0, p_ob1, p_ot1, p_ot0, (uv0, 0.0), (uv1, 0.0), (uv1, 1.0), (uv0, 1.0))
+        # Top cap
+        mesh.add_quad(p_it0, p_ot0, p_ot1, p_it1, (uv0, 0.0), (uv0, 1.0), (uv1, 1.0), (uv1, 0.0))
+        # Bottom cap
+        mesh.add_quad(p_ib0, p_ib1, p_ob1, p_ob0, (uv0, 0.0), (uv1, 0.0), (uv1, 1.0), (uv0, 1.0))
+    # Close left & right radial end cheeks
+    for deg, flip in ((deg0, False), (deg1, True)):
+        th = math.radians(deg)
+        pi_b = oval_pt(spec, r_in, th, y_bot)
+        pi_t = oval_pt(spec, r_in, th, y_top)
+        po_b = oval_pt(spec, r_out, th, y_bot)
+        po_t = oval_pt(spec, r_out, th, y_top)
+        if flip:
+            mesh.add_quad(pi_b, pi_t, po_t, po_b)
+        else:
+            mesh.add_quad(pi_b, po_b, po_t, pi_t)
+
+
+def build_integrated_pavilion_bay(
+    prefix: str,
+    spec: dict[str, Any],
+    center_deg: float,
+    half_span_deg: float = 12.0,
+    wall_mat: str = "mat_concrete",
+    roof_cap_name: str | None = None,
+    roof_cap_mat: str = "mat_dark_steel",
+    with_pillars_name: str | None = None,
+    with_trim_name: str | None = None,
+    trim_dome_count: int = 0,
+    trim_dome_name: str | None = None,
+) -> list[ArchMesh]:
+    """
+    Curved multi-deck Pavilion/Clubhouse strictly inside the stadium exterior wall (r_back <= upperR[1] + 0.45m),
+    grounded into the concrete Upper Bowl, and capped >= 1.4m BELOW the roof canopy (zero float, zero collision).
+    """
+    ur0, ur1 = spec["upperR"]
+    uy0, uy1 = spec["upperY"]
+    ry0 = spec["roofY"][0]
+    r_front = ur0 + 0.50 * (ur1 - ur0)
+    r_back = ur1 + 0.42
+    # Compute worst-case roof dip inside bay arc for asymmetric roofs
+    min_roof_y = ry0
+    style = spec["roofStyle"]
+    for s in range(5):
+        deg = center_deg - half_span_deg + (s / 4.0) * (half_span_deg * 2.0)
+        th = math.radians(deg)
+        dip = 0.0
+        if style == "chepauk-hopkins-arch":
+            dip = max(0.0, -math.sin(th)) * 2.8
+        elif style == "wankhede-cantilever":
+            dip = max(0.0, -math.cos(2.0 * th)) * 2.1
+        min_roof_y = min(min_roof_y, ry0 - dip)
+
+    y_base = uy0 + 0.40 * (uy1 - uy0) - 1.2
+    y_top = min(uy1 + 2.8, min_roof_y - 1.8)
+    y_slab_mid = y_base + (y_top - y_base) * 0.52
+    deg0, deg1 = center_deg - half_span_deg, center_deg + half_span_deg
+
+    out: list[ArchMesh] = []
+    wall = ArchMesh(f"{prefix}_PavilionWall", wall_mat)
+    glass = ArchMesh(f"{prefix}_PavilionGlass", "mat_glass")
+
+    # Recessed solid rear block + mid/top projecting fascia bands
+    _add_curved_arc_box(wall, spec, r_front + 0.85, r_back, y_base, y_top, deg0, deg1, segs=8)
+    _add_curved_arc_box(wall, spec, r_front, r_front + 1.0, y_base, y_base + 1.0, deg0, deg1, segs=8)
+    _add_curved_arc_box(wall, spec, r_front, r_front + 1.0, y_slab_mid - 0.35, y_slab_mid + 0.35, deg0, deg1, segs=8)
+    _add_curved_arc_box(wall, spec, r_front - 0.15, r_front + 1.15, y_top - 0.85, y_top, deg0, deg1, segs=8)
+
+    # Panoramic recessed glass suites facing the pitch
+    _add_curved_arc_box(glass, spec, r_front + 0.42, r_front + 0.72, y_base + 1.0, y_slab_mid - 0.35, deg0 + 0.6, deg1 - 0.6, segs=8)
+    _add_curved_arc_box(glass, spec, r_front + 0.42, r_front + 0.72, y_slab_mid + 0.35, y_top - 0.85, deg0 + 0.6, deg1 - 0.6, segs=8)
+    out.extend([wall, glass])
+
+    if with_pillars_name:
+        pillars = ArchMesh(with_pillars_name, "mat_ptfe")
+        for i in range(7):
+            deg = deg0 + 1.0 + (i / 6.0) * (deg1 - deg0 - 2.0)
+            px, _, pz = oval_pt(spec, r_front + 0.22, math.radians(deg), 0.0)
+            pillars.add_cylinder_y(px, y_base + 0.8, pz, 0.34, 0.3, (y_top - y_base) - 1.4, 8)
+        out.append(pillars)
+
+    if roof_cap_name:
+        rc = ArchMesh(roof_cap_name, roof_cap_mat)
+        cap_top = min(y_top + 0.75, min_roof_y - 1.15)
+        _add_curved_arc_box(rc, spec, r_front - 0.45, r_back + 0.02, y_top - 0.05, cap_top, deg0 - 0.4, deg1 + 0.4, segs=8)
+        out.append(rc)
+
+    if with_trim_name:
+        trim = ArchMesh(with_trim_name, "mat_nosing")
+        _add_curved_arc_box(trim, spec, r_front - 0.22, r_front + 0.4, y_top - 0.25, y_top + 0.15, deg0, deg1, segs=8)
+        if trim_dome_count > 0:
+            domes = ArchMesh(trim_dome_name or f"{prefix}_ChhatriDome", wall_mat)
+            dome_h = max(1.1, min(2.2, (min_roof_y - y_top) - 1.0))
+            for i in range(trim_dome_count):
+                t = (i + 0.5) / trim_dome_count
+                deg = deg0 + 2.0 + t * (deg1 - deg0 - 4.0)
+                dx, _, dz = oval_pt(spec, (r_front + r_back) * 0.52, math.radians(deg), 0.0)
+                domes.add_cylinder_y(dx, y_top, dz, 1.5, 0.38, dome_h, 8)
+                trim.add_cylinder_y(dx, y_top + dome_h - 0.05, dz, 0.26, 0.08, 0.65, 8)
+            out.append(domes)
+        out.append(trim)
+
+    return out
 
 
 def build_playing_field_kit(spec: dict[str, Any]) -> list[ArchMesh]:
@@ -345,31 +571,30 @@ def build_playing_field_kit(spec: dict[str, Any]) -> list[ArchMesh]:
     meshes.append(build_oval_loft("Field_PerimeterWall", "mat_dark_steel", spec, wall_prof, 96))
 
     screens = ArchMesh("Field_SightScreens", "mat_sight_screen")
-    screens.add_box(0.0, 3.7, -(spec["semiMajorZ"] + 0.9), 16.0, 7.4, 0.5)
-    screens.add_box(0.0, 3.7, (spec["semiMajorZ"] + 0.9), 16.0, 7.4, 0.5)
+    screens.add_box(0.0, 2.1, -(spec["semiMajorZ"] + 0.9), 11.8, 4.2, 0.5)
+    screens.add_box(0.0, 2.1, (spec["semiMajorZ"] + 0.9), 11.8, 4.2, 0.5)
     meshes.append(screens)
 
     return meshes
 
 
 def build_aisles_and_balustrades(spec: dict[str, Any]) -> list[ArchMesh]:
-    """Radial stepped aisles with yellow anti-slip step nosings + 1.05m glass safety balustrades."""
+    """Radial stepped aisles with yellow anti-slip step nosings + low-profile glass safety balustrades."""
     meshes: list[ArchMesh] = []
 
-    # 1.05m Tempered Glass Balustrades on Lower, Corporate/Club, and Upper front edges
     ly0 = spec["lowerY"][0]
     cy0 = spec["clubY"][0]
     uy0 = spec["upperY"][0]
     cr0 = spec["clubR"][0]
     ur0 = spec["upperR"][0]
 
-    for b_name, r_off, y_bot in (
-        ("Balustrade_Lower", 1.55, ly0 - 0.15),
-        ("Balustrade_Club", cr0 - 0.5, cy0 - 0.3),
-        ("Balustrade_Upper", ur0 - 0.7, uy0 - 0.3),
+    for b_name, r_off, y_bot, y_top in (
+        ("Balustrade_Lower", 1.55, ly0 - 0.15, ly0 + 0.72),
+        ("Balustrade_Club", cr0 - 0.62, cy0 - 0.12, cy0 + 0.66),
+        ("Balustrade_Upper", ur0 - 0.72, uy0 - 0.15, uy0 + 0.68),
     ):
         meshes.append(
-            build_oval_loft(b_name, "mat_glass", spec, [(r_off, y_bot), (r_off, y_bot + 1.05)], 112)
+            build_oval_loft(b_name, "mat_glass", spec, [(r_off, y_bot), (r_off, y_top)], 112)
         )
 
     # Radial anti-slip step nosings at stand boundaries
@@ -543,12 +768,19 @@ def generate_aligned_seats(spec: dict[str, Any]) -> list[dict[str, Any]]:
                 for s_idx in range(count):
                     ts = s_idx / max(1, count - 1)
                     ang_deg = u0 + ts * (u1 - u0)
-                    if any(ang_dist_deg(ang_deg, c) <= 5.5 for c in open_corners):
+                    if any(ang_dist_deg(ang_deg, c) <= 2.2 for c in open_corners):
                         continue
-                    if tid == "lower" and row_num <= 5 and (ang_dist_deg(ang_deg, 0) <= 6.8 or ang_dist_deg(ang_deg, 180) <= 6.8):
+                    if tid == "lower" and row_num <= 4 and (ang_dist_deg(ang_deg, 0) <= 4.6 or ang_dist_deg(ang_deg, 180) <= 4.6):
                         continue
-                    if tid == "upper" and row_num >= max(5, nrows - 4) and any(ang_dist_deg(ang_deg, sb) <= 8.5 for sb in sb_angles):
+                    if spec.get("venueId") == "eden-gardens-kolkata" and tid == "lower" and row_num <= 3 and ang_dist_deg(ang_deg, 270) <= 3.8:
                         continue
+                    if spec.get("roofStyle") == "hpca-himachali-pagoda":
+                        if tid in ("upper", "club") and ang_dist_deg(ang_deg, 0) <= 14.2:
+                            continue
+                    if tid == "upper" and r_idx >= max(0, int((nrows + 1) // 2) - 1):
+                        bays = PAVILION_BAYS.get(spec["slug"], [])
+                        if any(ang_dist_deg(ang_deg, b_deg) <= b_half + 0.8 for b_deg, b_half in bays):
+                            continue
 
                     th = math.radians(ang_deg)
                     px, py, pz = step_surface_point(spec, tid, r_idx, nrows, th)

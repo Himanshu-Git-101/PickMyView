@@ -1,17 +1,26 @@
-import { Component, type ReactNode, type RefObject, Suspense, useRef } from 'react';
+import { type RefObject, Suspense, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import {
-  Bloom,
-  BrightnessContrast,
-  EffectComposer,
-  HueSaturation,
-  N8AO,
-  SMAA,
-  ToneMapping,
-  Vignette,
-} from '@react-three/postprocessing';
-import { SMAAPreset, ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
+import { StadiumLighting } from './stadium/StadiumLighting';
+import { PlayingField } from './stadium/PlayingField';
+import { CaptainMatchHologram } from './stadium/CaptainMatchHologram';
+import { StadiumPavilionAndDugouts } from './stadium/StadiumPavilionAndDugouts';
+import { StadiumGlbModel } from './stadium/StadiumGlbModel';
+import { ProceduralStadiumBowl } from './stadium/ProceduralStadiumBowl';
+import { StadiumFootpaths } from './stadium/StadiumFootpaths';
+import { StadiumAtmosphere } from './stadium/StadiumAtmosphere';
+import { InstancedSeats, type HoveredSectionInfo } from './stadium/InstancedSeats';
+import { CameraRig } from './CameraRig';
+import type {
+  CameraStage,
+  IplMatchFixture,
+  SeatNode,
+  StandConfig,
+  TimeOfDay,
+  VenueConfig,
+} from '../types/venue';
+import type { SeatStatusMap } from '../services/bookingRepository';
+import type { VenueWeatherState } from '../services/weatherService';
 
 function ToneMappingExposureController({
   timeOfDay,
@@ -40,39 +49,6 @@ function ToneMappingExposureController({
   });
   return null;
 }
-
-class PostProcessingBoundary extends Component<
-  { children: ReactNode },
-  { failed: boolean }
-> {
-  constructor(props: { children: ReactNode }) {
-    super(props);
-    this.state = { failed: false };
-  }
-  static getDerivedStateFromError() {
-    return { failed: true };
-  }
-  render() {
-    if (this.state.failed) return null;
-    return this.props.children;
-  }
-}
-import { StadiumLighting } from './stadium/StadiumLighting';
-import { PlayingField } from './stadium/PlayingField';
-import { StadiumGlbModel } from './stadium/StadiumGlbModel';
-import { StadiumFootpaths } from './stadium/StadiumFootpaths';
-import { StadiumAtmosphere } from './stadium/StadiumAtmosphere';
-import { InstancedSeats, type HoveredSectionInfo } from './stadium/InstancedSeats';
-import { CameraRig } from './CameraRig';
-import type {
-  CameraStage,
-  IplMatchFixture,
-  SeatNode,
-  StandConfig,
-  TimeOfDay,
-  VenueConfig,
-} from '../types/venue';
-import type { SeatStatusMap } from '../services/bookingRepository';
 
 /**
  * Zero-re-render 60 FPS 3D-to-screen projector for the floating hovered-seat price callout.
@@ -129,6 +105,7 @@ interface StadiumSceneProps {
   focusedStand: StandConfig | null;
   cameraStage: CameraStage;
   timeOfDay: TimeOfDay;
+  weather?: VenueWeatherState | null;
   isTourActive: boolean;
   tourShotIndex: number;
   activeMatch?: IplMatchFixture | null;
@@ -149,6 +126,7 @@ export function StadiumScene({
   focusedStand,
   cameraStage,
   timeOfDay,
+  weather,
   isTourActive,
   tourShotIndex,
   activeMatch,
@@ -165,12 +143,12 @@ export function StadiumScene({
       <Canvas
         shadows="soft"
         dpr={[1, 1.5]}
-        camera={{ position: [24, 138, 224], fov: 46, near: 0.4, far: 1200 }}
+        camera={{ position: [24, 138, 224], fov: 46, near: 0.55, far: 1750 }}
         gl={{
           antialias: true,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: isNight ? 1.02 : 0.94,
+          toneMappingExposure: isNight ? 1.1 : 1.02,
         }}
         onCreated={({ gl }) => {
           gl.domElement.addEventListener('webglcontextlost', (e) => {
@@ -178,13 +156,28 @@ export function StadiumScene({
           });
         }}
       >
-        <Suspense fallback={null}>
-          <StadiumLighting
-            venue={venue}
-            timeOfDay={timeOfDay}
-            cameraStage={cameraStage}
-            focusedStand={focusedStand}
-          />
+        <StadiumLighting
+          venue={venue}
+          timeOfDay={timeOfDay}
+          cameraStage={cameraStage}
+          focusedStand={focusedStand}
+          weather={weather}
+        />
+        <Suspense
+          fallback={
+            <ProceduralStadiumBowl
+              venue={venue}
+              timeOfDay={timeOfDay}
+              cameraStage={cameraStage}
+              focusedStand={focusedStand}
+              activeMatch={activeMatch}
+              onOccludePointer={() => {
+                onHoverSeat(null);
+                onHoverSection(null);
+              }}
+            />
+          }
+        >
           <StadiumGlbModel
             venue={venue}
             timeOfDay={timeOfDay}
@@ -196,82 +189,56 @@ export function StadiumScene({
               onHoverSection(null);
             }}
           />
-          <PlayingField
-            venue={venue}
-            timeOfDay={timeOfDay}
-            activeMatch={activeMatch}
-          />
-          <StadiumFootpaths venue={venue} timeOfDay={timeOfDay} />
-          <StadiumAtmosphere venue={venue} timeOfDay={timeOfDay} />
-          <InstancedSeats
-            venue={venue}
-            seats={seats}
-            seatStatuses={seatStatuses}
-            selectedSeatId={selectedSeat?.id ?? null}
-            hoveredSeatId={hoveredSeat?.id ?? null}
-            hoveredSection={hoveredSection}
-            focusedStandId={focusedStand?.id ?? null}
-            cameraStage={cameraStage}
-            onHoverSeat={onHoverSeat}
-            onHoverSection={onHoverSection}
-            onSelectSeat={onSelectSeat}
-            onSelectStand={onSelectStand}
-          />
-          <CameraRig
-            venue={venue}
-            stage={cameraStage}
-            focusedStand={focusedStand}
-            selectedSeat={selectedSeat}
-            isTourActive={isTourActive}
-            tourShotIndex={tourShotIndex}
-          />
-          <ToneMappingExposureController
-            timeOfDay={timeOfDay}
-            cameraStage={cameraStage}
-          />
-          <HoveredSeatTracker
-            hoveredSeat={hoveredSeat}
-            cameraStage={cameraStage}
-            overlayRef={hoveredSeatOverlayRef}
-          />
-
-          <PostProcessingBoundary>
-            <EffectComposer multisampling={0}>
-              <N8AO
-                halfRes
-                aoRadius={2.2}
-                aoSamples={12}
-                denoiseSamples={6}
-                denoiseRadius={10}
-                distanceFalloff={0.65}
-                intensity={isNight ? 2.05 : 1.8}
-                color={isNight ? '#050914' : '#162032'}
-              />
-              <Bloom
-                mipmapBlur
-                luminanceThreshold={1.25}
-                luminanceSmoothing={0.22}
-                intensity={isNight ? 0.56 : 0.14}
-                radius={0.64}
-              />
-              <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-              <BrightnessContrast
-                brightness={isNight ? 0.008 : 0.004}
-                contrast={isNight ? 0.055 : 0.04}
-              />
-              <HueSaturation
-                hue={0}
-                saturation={isNight ? 0.04 : 0.03}
-              />
-              <Vignette
-                eskil={false}
-                offset={0.26}
-                darkness={isNight ? 0.32 : 0.16}
-              />
-              <SMAA preset={SMAAPreset.HIGH} />
-            </EffectComposer>
-          </PostProcessingBoundary>
         </Suspense>
+        <PlayingField
+          venue={venue}
+          timeOfDay={timeOfDay}
+          activeMatch={activeMatch}
+        />
+        <CaptainMatchHologram
+          venue={venue}
+          timeOfDay={timeOfDay}
+          cameraStage={cameraStage}
+          activeMatch={activeMatch}
+        />
+        <StadiumPavilionAndDugouts
+          venue={venue}
+          timeOfDay={timeOfDay}
+          activeMatch={activeMatch}
+        />
+        <StadiumFootpaths venue={venue} timeOfDay={timeOfDay} />
+        <StadiumAtmosphere venue={venue} timeOfDay={timeOfDay} weather={weather} />
+        <InstancedSeats
+          venue={venue}
+          seats={seats}
+          seatStatuses={seatStatuses}
+          selectedSeatId={selectedSeat?.id ?? null}
+          hoveredSeatId={hoveredSeat?.id ?? null}
+          hoveredSection={hoveredSection}
+          focusedStandId={focusedStand?.id ?? null}
+          cameraStage={cameraStage}
+          onHoverSeat={onHoverSeat}
+          onHoverSection={onHoverSection}
+          onSelectSeat={onSelectSeat}
+          onSelectStand={onSelectStand}
+        />
+        <CameraRig
+          venue={venue}
+          stage={cameraStage}
+          focusedStand={focusedStand}
+          selectedSeat={selectedSeat}
+          isTourActive={isTourActive}
+          tourShotIndex={tourShotIndex}
+        />
+        <ToneMappingExposureController
+          timeOfDay={timeOfDay}
+          cameraStage={cameraStage}
+        />
+        <HoveredSeatTracker
+          hoveredSeat={hoveredSeat}
+          cameraStage={cameraStage}
+          overlayRef={hoveredSeatOverlayRef}
+        />
       </Canvas>
     </div>
   );

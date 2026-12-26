@@ -22,6 +22,14 @@ export function tierHeightMod(
     const westFactor = Math.max(0.0, -Math.sin(angleRad));
     return -westFactor * 3.2 * tRow;
   }
+  if (venue.roofStyle === 'sawai-mansingh-open') {
+    // Matches blender/common_arch.py: low-slung open East/West wings
+    return -Math.abs(Math.sin(angleRad)) * 3.6 * tRow;
+  }
+  if (venue.roofStyle === 'hpca-himachali-pagoda') {
+    // Matches blender/common_arch.py: lower northern/eastern valley side for Dhauladhar peaks
+    return -Math.max(0.0, Math.cos(angleRad - 0.55)) * 2.2 * tRow;
+  }
   return 0;
 }
 
@@ -67,6 +75,22 @@ function roundToNearestHundred(amount: number): number {
   return Math.round(amount / 100) * 100;
 }
 
+const PAVILION_BAYS_BY_SLUG: Record<string, [number, number][]> = {
+  'narendra-modi-stadium': [[0, 12.0], [180, 12.0]],
+  'wankhede-stadium': [[0, 12.0], [180, 11.0]],
+  'm-chinnaswamy-stadium': [[0, 12.0]],
+  'eden-gardens': [[270, 13.0]],
+  'ma-chidambaram-stadium': [[0, 11.0], [180, 10.0], [315, 10.0]],
+  'arun-jaitley-stadium': [[0, 11.0], [180, 12.0], [225, 9.0]],
+  'rajiv-gandhi-stadium': [[0, 11.5], [180, 12.0]],
+  'ekana-stadium': [[0, 12.0], [180, 12.0]],
+  'sawai-mansingh-stadium': [[0, 11.5], [180, 12.0]],
+  'mullanpur-stadium': [[0, 12.0], [180, 10.5]],
+  'hpca-stadium': [[180, 11.0]],
+  'barsapara-stadium': [[0, 11.5], [180, 11.0]],
+  'aca-vdca-stadium': [[0, 11.5], [180, 11.5]],
+};
+
 function buildSeatForStandTier(
   venue: VenueConfig,
   stand: StandConfig,
@@ -101,29 +125,42 @@ function buildSeatForStandTier(
       const tSeat = rowSeatCount > 1 ? sIdx / (rowSeatCount - 1) : 0.5;
       const angleDeg = usableStart + tSeat * angleSpan;
 
-      // Exclude open sea-breeze corner gaps (e.g. Wankhede Stadium)
-      if (openCorners.some((c) => angularDistanceDeg(angleDeg, c) <= 5.5)) {
+      // Exclude narrow corner aisles if explicitly configured on a venue
+      if (openCorners.some((c) => angularDistanceDeg(angleDeg, c) <= 2.2)) {
         continue;
       }
 
-      // Exclude dead-zone seats directly behind North & South sight screens
+      // Exclude seats occupied by the step-conforming Sight-Screen Gantry & Players' Walk-Out bays
       if (tier.id === 'lower') {
         const blockedBySightScreen = venue.sightScreens.some(
           (screen) =>
-            rowNum <= screen.excludedMaxLowerRow &&
-            angularDistanceDeg(angleDeg, screen.angleDeg) <= screen.excludedHalfAngleDeg
+            rowNum <= 4 &&
+            angularDistanceDeg(angleDeg, screen.angleDeg) <= 4.6
         );
         if (blockedBySightScreen) {
           continue;
         }
+        // Eden Gardens West B.C. Roy Players' Tunnel entrance
+        if (
+          venue.venueId === 'eden-gardens-kolkata' &&
+          rowNum <= 3 &&
+          angularDistanceDeg(angleDeg, 270) <= 3.8
+        ) {
+          continue;
+        }
       }
 
-      // Exclude Upper Bowl seats inside Giant Scoreboard architectural bays
-      if (tier.id === 'upper' && rowNum >= Math.max(5, tier.rows - 4)) {
-        const inScoreboardBay = venue.scoreboardAnglesDeg.some(
-          (sbDeg) => angularDistanceDeg(angleDeg, sbDeg) <= 8.5
-        );
-        if (inScoreboardBay) {
+      // Carve North Club/Upper bay where HPCA Dharamsala's physical Tibetan Temple-Pagoda Clubhouse sits
+      if (venue.roofStyle === 'hpca-himachali-pagoda') {
+        if ((tier.id === 'upper' || tier.id === 'club') && angularDistanceDeg(angleDeg, 0) <= 14.2) {
+          continue;
+        }
+      }
+
+      // Carve curved upper-half Pavilion/Clubhouse bays so seats never clip inside monument walls
+      if (tier.id === 'upper' && rowIdx >= Math.max(0, Math.ceil(tier.rows * 0.5) - 1)) {
+        const bays = PAVILION_BAYS_BY_SLUG[venue.referenceSlug] ?? [];
+        if (bays.some(([bDeg, bHalf]) => angularDistanceDeg(angleDeg, bDeg) <= bHalf + 0.8)) {
           continue;
         }
       }

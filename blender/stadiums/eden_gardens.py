@@ -1,4 +1,4 @@
-"""Eden Gardens (Kolkata) — 68,000 Capacity Three-Tier Cauldron & B.C. Roy Club House."""
+"""Eden Gardens (Kolkata) — 68,000 Capacity Three-Tier Cauldron & B.C. Roy Club House Colonnade."""
 
 from __future__ import annotations
 
@@ -9,7 +9,9 @@ from blender.common_arch import (
     ArchMesh,
     build_aisles_and_balustrades,
     build_chamfered_riser_bowl,
+    build_corporate_ring_and_glass,
     build_four_corner_towers,
+    build_integrated_pavilion_bay,
     build_oval_loft,
     build_playing_field_kit,
     oval_pt,
@@ -28,13 +30,13 @@ SPEC: dict[str, Any] = {
     "lowerR": (2.8, 22.5),
     "lowerY": (1.7, 12.2),
     "lowerRows": 10,
-    "clubR": (20.0, 22.4),
-    "clubY": (14.4, 15.6),
-    "upperR": (24.8, 46.8),
-    "upperY": (20.0, 37.4),
+    "clubR": (20.9, 23.3),
+    "clubY": (16.2, 17.5),
+    "upperR": (25.5, 46.8),
+    "upperY": (21.5, 38.9),
     "upperRows": 10,
     "roofR": (22.0, 48.0),
-    "roofY": (40.5, 43.5),
+    "roofY": (43.4, 46.4),
     "roofStyle": "eden-cantilever-cauldron",
     "floodlightStyle": "four-corner-towers",
     "corporateBoxes": 56,
@@ -58,11 +60,9 @@ def build_meshes() -> list[ArchMesh]:
     meshes = build_playing_field_kit(SPEC)
     meshes.append(build_chamfered_riser_bowl("Eden_LowerCauldron", SPEC, "lower", 0.0, 120))
 
-    corp_prof = [(19.4, 13.4), (19.4, 14.2), (23.6, 16.0), (28.5, 16.0), (28.5, 19.2), (24.2, 19.2)]
-    meshes.append(build_oval_loft("Eden_MidTierRing", "mat_dark_steel", SPEC, corp_prof, 120))
-    meshes.append(build_oval_loft("Eden_MidTierGlass", "mat_glass", SPEC, [(23.8, 16.0), (23.8, 19.0)], 120))
+    meshes.extend(build_corporate_ring_and_glass("Eden_MidTierRing", "Eden_MidTierGlass", SPEC, 120))
 
-    meshes.append(build_chamfered_riser_bowl("Eden_UpperCauldron", SPEC, "upper", 18.8, 120))
+    meshes.append(build_chamfered_riser_bowl("Eden_UpperCauldron", SPEC, "upper", 20.6, 120))
     meshes.extend(build_aisles_and_balustrades(SPEC))
 
     # Deep Metal-Clad Cantilevered Cauldron Roof
@@ -81,21 +81,22 @@ def build_meshes() -> list[ArchMesh]:
         )
     )
 
-    # Iconic Western B.C. Roy Club House (Heritage Stone Facade + Glass Members Gallery, set cleanly behind Club Deck)
-    clubhouse = ArchMesh("Eden_BCRoyClubHouse", "mat_clubhouse_stone")
-    clubhouse.add_box(-(SPEC["semiMinorX"] + 26.4), 19.2, 0.0, 5.8, 8.8, 44.0)
-    meshes.append(clubhouse)
+    # Curved bowl-integrated B.C. Roy Club House (270° West) with heritage forest-green cornice inside wall
+    meshes.extend(build_integrated_pavilion_bay(
+        "Eden_ClubHouseColonnade", SPEC, 270.0, 13.0, "mat_clubhouse_stone",
+        roof_cap_name="Eden_HeritageGreenRoof", roof_cap_mat="mat_dark_steel",
+    ))
 
-    club_glass = ArchMesh("Eden_BCRoyClubHouseGlass", "mat_glass")
-    club_glass.add_box(-(SPEC["semiMinorX"] + 23.4), 19.4, 0.0, 0.35, 5.2, 38.0)
-    meshes.append(club_glass)
-
-    # Exterior Cauldron Columns
-    steel = ArchMesh("Eden_ExteriorColumns", "mat_steel")
+    # Radial Cantilever Roof Trusses & Exterior Cauldron Columns
+    steel = ArchMesh("Eden_RoofTruss_Steel", "mat_steel")
+    rmid = (rr0 + rr1) * 0.5
     for i in range(40):
         th = (i / 40) * math.tau
         cx, _, cz = oval_pt(SPEC, rr1 + 1.3, th, 0.0)
         steel.add_cylinder_y(cx, -9.0, cz, 0.88, 0.68, ry1 + 9.0, 8)
+        mx, _, mz = oval_pt(SPEC, rmid, th, 0.0)
+        rot = math.atan2(-mx, -mz)
+        steel.add_box(mx, ry1 - 0.9, mz, 0.45, 1.0, rr1 - rr0, rot)
     meshes.append(steel)
 
     meshes.extend(build_four_corner_towers(SPEC))

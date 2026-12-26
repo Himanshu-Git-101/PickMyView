@@ -4,6 +4,8 @@ node_modules/
 dist/
 tmp/
 assets/stadium-refs/
+public/stadium-media/
+public/stadium-references/
 __pycache__/
 *.pyc
 .DS_Store

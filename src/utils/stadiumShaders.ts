@@ -114,9 +114,12 @@ export function applyTurfAnisotropicShader(
 
       float pmvStripeWave = sin(vPmvWorldPos.x * 3.14159265 / max(1.0, uMowerBandWidth));
       float pmvCrossWave = sin(vPmvWorldPos.z * 3.14159265 / 6.8);
-      vec3 pmvWorldViewDir = normalize((vec4(normalize(vViewPosition), 0.0) * viewMatrix).xyz);
-      vec2 pmvBladeTilt = normalize(vec2(0.18 * pmvCrossWave, (pmvStripeWave >= 0.0 ? 1.0 : -1.0) * 0.98 + 0.001));
-      float pmvAnisoShift = dot(normalize(pmvWorldViewDir.xz + vec2(0.0001)), pmvBladeTilt) * smoothstep(0.0, 0.35, abs(pmvStripeWave));
+      vec3 pmvViewSafe = length(vViewPosition) > 1e-4 ? normalize(vViewPosition) : vec3(0.0, 0.0, 1.0);
+      vec3 pmvWorldViewRaw = (vec4(pmvViewSafe, 0.0) * viewMatrix).xyz;
+      vec2 pmvHorizView = length(pmvWorldViewRaw.xz) > 1e-4 ? normalize(pmvWorldViewRaw.xz) : vec2(0.0, 1.0);
+      vec2 pmvBladeRaw = vec2(0.18 * pmvCrossWave, (pmvStripeWave >= 0.0 ? 1.0 : -1.0) * 0.98);
+      vec2 pmvBladeTilt = normalize(pmvBladeRaw);
+      float pmvAnisoShift = dot(pmvHorizView, pmvBladeTilt) * smoothstep(0.0, 0.35, abs(pmvStripeWave));
       diffuseColor.rgb *= (1.0 + pmvAnisoShift * 0.085);
       `
     );
@@ -134,7 +137,7 @@ export function applyTurfAnisotropicShader(
       /* glsl */ `
       #include <aomap_fragment>
       float turfNdotV = clamp(dot(normal, geometryViewDir), 0.0, 1.0);
-      float turfFresnel = pow(1.0 - turfNdotV, 3.1);
+      float turfFresnel = pow(max(1.0 - turfNdotV, 1e-4), 3.1);
       vec3 velvetTint = mix(vec3(0.30, 0.48, 0.22), vec3(0.22, 0.38, 0.20), uIsNight);
       float turfLum = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse, vec3(0.333));
       reflectedLight.indirectDiffuse += velvetTint * turfFresnel * (0.20 + 0.32 * turfLum);
@@ -225,7 +228,7 @@ export function applyPitchClayShader(
         /* glsl */ `
         #include <aomap_fragment>
         float corridorMask = smoothstep(0.95, 0.25, abs(vPmvWorldPos.x));
-        float clayFresnel = pow(1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), 4.2);
+        float clayFresnel = pow(max(1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), 1e-4), 4.2);
         vec3 claySheenCol = mix(vec3(0.92, 0.86, 0.74), vec3(0.76, 0.80, 0.86), uIsNight);
         reflectedLight.indirectSpecular += claySheenCol * clayFresnel * corridorMask * (1.0 - pmvScuffMask) * 0.095;
         `
@@ -486,7 +489,7 @@ export function applyTranslucentRoofShader(
           ? /* glsl */ `
       float pmvUnderFace = smoothstep(0.15, -0.35, pmvWorldN.y);
       reflectedLight.indirectDiffuse *= mix(1.0, 0.72, pmvUnderFace);
-      float pmvMetalAniso = pow(abs(sin(pmvTheta * 220.0)), 6.0) * 0.06;
+      float pmvMetalAniso = pow(max(abs(sin(pmvTheta * 220.0)), 1e-4), 6.0) * 0.06;
       reflectedLight.indirectSpecular += vec3(0.85, 0.90, 0.96) * pmvMetalAniso;
       `
           : /* glsl */ `
@@ -494,9 +497,9 @@ export function applyTranslucentRoofShader(
       float pmvRDepth = (length(pmvRNorm) - 1.0) * 0.5 * (uSemiMinorX + uSemiMajorZ);
       // Night interior edge glow tightened to inner 12m cantilevered rim next to floodlights
       float pmvInnerEdge = smoothstep(uRoofInnerR + 14.0, uRoofInnerR - 1.0, pmvRDepth);
-      vec3 pmvL = normalize(uLightDirWorld);
+      vec3 pmvL = length(uLightDirWorld) > 1e-4 ? normalize(uLightDirWorld) : vec3(0.0, -1.0, 0.0);
       float pmvBackWrap = clamp(0.62 - 0.55 * dot(pmvWorldN, pmvL), 0.0, 1.0);
-      float pmvForwardScatter = pow(clamp(dot(pmvWorldV, -pmvL), 0.0, 1.0), 2.2);
+      float pmvForwardScatter = pow(max(clamp(dot(pmvWorldV, -pmvL), 0.0, 1.0), 1e-4), 2.2);
       float pmvNightBayFade = mix(1.0, mix(0.06, 0.95, pmvInnerEdge), uIsNight);
       float pmvTransmittance = (1.0 - 0.68 * pmvRibDensity) * uTranslucency * pmvNightBayFade;
       vec3 pmvSssGlow = uSubsurfaceColor * (0.52 * pmvBackWrap + 0.62 * pmvForwardScatter) * pmvTransmittance;
@@ -549,7 +552,7 @@ export function applySeatShellMicroShader(
       reflectedLight.indirectDiffuse *= pmvSeatAO;
       reflectedLight.directDiffuse *= mix(1.0, pmvSeatAO, 0.65);
 
-      float pmvSeatRim = pow(1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), 3.6);
+      float pmvSeatRim = pow(max(1.0 - clamp(dot(normal, geometryViewDir), 0.0, 1.0), 1e-4), 3.6);
       reflectedLight.indirectSpecular += diffuseColor.rgb * pmvSeatRim * 0.08 + vec3(0.18) * pmvSeatRim * 0.06;
       `
     );

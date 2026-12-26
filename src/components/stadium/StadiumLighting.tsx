@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import { ovalPoint } from '../../data/stadiums/seatGenerator';
+import type { VenueWeatherState } from '../../services/weatherService';
 import type { CameraStage, StandConfig, TimeOfDay, VenueConfig } from '../../types/venue';
 
 interface StadiumLightingProps {
@@ -10,24 +11,30 @@ interface StadiumLightingProps {
   timeOfDay: TimeOfDay;
   cameraStage: CameraStage;
   focusedStand: StandConfig | null;
+  weather?: VenueWeatherState | null;
 }
 
 /**
  * Zero-RAM Procedural Linear HDR GLSL Atmospheric Sky Dome:
- * - Day Mode: Rich Rayleigh cobalt-azure zenith -> luminous cyan mid-sky -> warm golden horizon,
- *   physical Mie solar halo, and 2-layer drifting volumetric FBM clouds with sun self-shadowing
- *   (luminous sunlit cream tops & cool blue-slate bases).
- * - Night Mode: Deep midnight sapphire zenith -> luminous indigo twilight -> subtle stadium horizon glow,
- *   moonlit silver cirrus wisps, and multi-temperature anti-aliased starfield.
- * Replaces the dull 16 MB 2D CanvasTexture sky dome completely.
+ * - Day Mode: Physically proportioned crisp solar disc (~0.66 deg angular radius) with limb darkening,
+ *   tight optical corona, Rayleigh-Mie atmospheric scatter, and weather-driven 2-layer volumetric clouds.
+ * - Night Mode: Deep sapphire twilight zenith, multi-temperature starfield, realistic procedural Moon
+ *   with basaltic maria, crater highlands, waxing-gibbous phase terminator, and soft lunar halo,
+ *   plus weather-driven night cloud deck.
  */
 function createAtmosphericSkyMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
       uIsNight: { value: 1.0 },
       uSunDir: { value: new THREE.Vector3(-185, 92, 108).normalize() },
+      uMoonDir: { value: new THREE.Vector3(160, 108, -135).normalize() },
       uTime: { value: 0 },
       uHasHimalayas: { value: 0.0 },
+      uHasEasternGhats: { value: 0.0 },
+      uCloudCover: { value: 0.25 },
+      uRainIntensity: { value: 0.0 },
+      uFogDensity: { value: 0.04 },
+      uWindFactor: { value: 0.25 },
     },
     vertexShader: /* glsl */ `
       varying vec3 vWorldDir;
@@ -40,8 +47,14 @@ function createAtmosphericSkyMaterial(): THREE.ShaderMaterial {
     fragmentShader: /* glsl */ `
       uniform float uIsNight;
       uniform vec3 uSunDir;
+      uniform vec3 uMoonDir;
       uniform float uTime;
       uniform float uHasHimalayas;
+      uniform float uHasEasternGhats;
+      uniform float uCloudCover;
+      uniform float uRainIntensity;
+      uniform float uFogDensity;
+      uniform float uWindFactor;
       varying vec3 vWorldDir;
 
       float skyHash(vec2 p) {
@@ -88,56 +101,97 @@ function createAtmosphericSkyMaterial(): THREE.ShaderMaterial {
       void main() {
         vec3 d = normalize(vWorldDir);
         float elev = clamp(d.y, 0.0, 1.0);
+        float overcast = clamp(uCloudCover * 0.72 + uRainIntensity * 0.55, 0.0, 1.0);
+        float windDrift = 0.0055 + uWindFactor * 0.014;
 
-        // --- DAY SKY (Linear HDR Radiance) ---
-        vec3 dayZenith = vec3(0.030, 0.135, 0.52);
-        vec3 dayMid = vec3(0.095, 0.35, 0.80);
-        vec3 dayHorizon = vec3(0.30, 0.54, 0.86);
+        // --- DAY SKY (Linear HDR Radiance, Weather-Adaptive) ---
+        vec3 clearZenith = vec3(0.030, 0.135, 0.52);
+        vec3 clearMid = vec3(0.095, 0.35, 0.80);
+        vec3 clearHorizon = vec3(0.30, 0.54, 0.86);
+
+        vec3 overcastZenith = vec3(0.14, 0.18, 0.24);
+        vec3 overcastMid = vec3(0.24, 0.29, 0.35);
+        vec3 overcastHorizon = vec3(0.36, 0.41, 0.47);
+
+        vec3 dayZenith = mix(clearZenith, overcastZenith, overcast * 0.85);
+        vec3 dayMid = mix(clearMid, overcastMid, overcast * 0.85);
+        vec3 dayHorizon = mix(clearHorizon, overcastHorizon, clamp(overcast * 0.85 + uFogDensity * 0.55, 0.0, 1.0));
         vec3 dayCol = mix(dayHorizon, dayMid, smoothstep(0.0, 0.24, elev));
         dayCol = mix(dayCol, dayZenith, smoothstep(0.20, 0.85, elev));
 
-        // Physical Mie golden solar halo & warm horizon scatter
-        float sunCos = max(dot(d, normalize(uSunDir)), 0.0);
-        vec3 mieGlow = vec3(1.0, 0.88, 0.68) * pow(sunCos, 16.0) * 0.24;
-        vec3 solarCore = vec3(1.85, 1.68, 1.38) * pow(sunCos, 150.0) * 0.95;
-        dayCol += (mieGlow + solarCore) * smoothstep(-0.04, 0.08, d.y);
+        // Realistic Physically Proportioned Solar Disc (~0.66 deg angular radius, limb darkening & tight corona)
+        vec3 sunDir = normalize(uSunDir);
+        float sunDot = clamp(dot(d, sunDir), -1.0, 1.0);
+        float sunCos = max(sunDot, 1e-4);
+        float sunAngle = acos(sunDot);
+        float sunVis = (1.0 - uCloudCover * 0.72) * (1.0 - uRainIntensity * 0.90) * smoothstep(-0.02, 0.06, d.y);
 
-        // 2-Layer Procedural Volumetric Clouds (Cumulus + High Cirrus)
+        float sunDisc = smoothstep(0.0132, 0.0094, sunAngle);
+        float limb = sqrt(max(1.0 - pow(min(sunAngle / 0.0124, 1.0), 2.0), 0.04));
+        vec3 solarDiscCol = mix(vec3(1.95, 1.38, 0.82), vec3(2.85, 2.58, 2.15), limb) * sunDisc;
+        vec3 solarCorona = vec3(1.25, 1.08, 0.82) * pow(sunCos, 1600.0) * 0.62
+          + vec3(1.0, 0.88, 0.68) * pow(sunCos, 240.0) * 0.10;
+        vec3 mieGlow = vec3(0.95, 0.84, 0.66) * pow(sunCos, 18.0) * 0.13;
+        dayCol += (solarDiscCol + solarCorona + mieGlow) * sunVis;
+
+        // 2-Layer Procedural Volumetric Clouds (Density & Darkness Driven by Live Weather)
         if (d.y > 0.01) {
           float horizonFade = smoothstep(0.01, 0.11, d.y);
-          vec2 cUv = (d.xz / (d.y + 0.16)) * 0.95 + vec2(uTime * 0.008, uTime * 0.003);
+          vec2 cUv = (d.xz / (d.y + 0.16)) * 0.95 + vec2(uTime * windDrift, uTime * windDrift * 0.35);
           float cDensity = skyFbm(cUv * 1.05);
-          float cMask = smoothstep(0.46, 0.71, cDensity);
+          float loEdge = mix(0.60, 0.24, uCloudCover);
+          float hiEdge = mix(0.84, 0.56, uCloudCover);
+          float cMask = smoothstep(loEdge, hiEdge, cDensity);
 
           // Self-shadow sample shifted slightly toward sun direction
-          vec2 sunOff = normalize(uSunDir.xz + vec2(0.001)) * 0.14;
+          vec2 sunOff = (length(sunDir.xz) > 1e-4 ? normalize(sunDir.xz) : vec2(1.0, 0.0)) * 0.14;
           float cSunSample = skyFbm((cUv + sunOff) * 1.05);
           float cLit = clamp(0.55 + (cDensity - cSunSample) * 3.1, 0.0, 1.0);
-          float forwardSilver = pow(sunCos, 5.0) * (1.0 - cMask * 0.4) * 0.32;
+          float forwardSilver = pow(sunCos, 6.0) * (1.0 - cMask * 0.45) * 0.26 * (1.0 - uRainIntensity * 0.7);
 
-          vec3 cloudShadow = vec3(0.28, 0.42, 0.62);
-          vec3 cloudBright = vec3(1.18, 1.16, 1.12) + vec3(0.28, 0.22, 0.14) * forwardSilver;
+          vec3 cloudShadow = mix(vec3(0.28, 0.42, 0.62), vec3(0.14, 0.17, 0.22), clamp(uRainIntensity * 0.85 + overcast * 0.45, 0.0, 1.0));
+          vec3 cloudBright = mix(
+            vec3(1.14, 1.13, 1.09) + vec3(0.24, 0.19, 0.12) * forwardSilver,
+            vec3(0.42, 0.46, 0.52),
+            clamp(uRainIntensity * 0.78 + overcast * 0.38, 0.0, 1.0)
+          );
           vec3 cumulusCol = mix(cloudShadow, cloudBright, cLit);
-          dayCol = mix(dayCol, cumulusCol, cMask * 0.84 * horizonFade);
+          float cloudOpacity = mix(0.68, 0.96, overcast);
+          dayCol = mix(dayCol, cumulusCol, cMask * cloudOpacity * horizonFade);
 
           // Subtle high-altitude stretched cirrus wisps
           float cirrus = smoothstep(0.56, 0.84, skyFbm(cUv * vec2(0.45, 1.65) + vec2(4.2, -2.1)));
-          dayCol = mix(dayCol, vec3(1.12, 1.16, 1.22), cirrus * 0.22 * horizonFade);
+          dayCol = mix(dayCol, mix(vec3(1.08, 1.12, 1.18), vec3(0.48, 0.52, 0.58), overcast), cirrus * 0.20 * horizonFade);
         } else {
           // Grounded slate-blue below horizon matching fog seamlessly
-          dayCol = mix(vec3(0.24, 0.38, 0.52), dayHorizon, smoothstep(-0.22, 0.01, d.y));
+          dayCol = mix(mix(vec3(0.24, 0.38, 0.52), vec3(0.22, 0.26, 0.31), overcast), dayHorizon, smoothstep(-0.22, 0.01, d.y));
         }
 
-        // --- NIGHT SKY (Linear HDR Sapphire Twilight + Starfield + Moonlit Cirrus) ---
-        vec3 nightZenith = vec3(0.007, 0.017, 0.052);
-        vec3 nightMid = vec3(0.020, 0.045, 0.115);
-        vec3 nightHorizon = vec3(0.055, 0.095, 0.178);
+        // --- NIGHT SKY (Linear HDR Sapphire Twilight + Realistic Moon + Starfield + Weather Clouds) ---
+        vec3 nightZenith = mix(vec3(0.007, 0.017, 0.052), vec3(0.015, 0.022, 0.036), overcast * 0.75);
+        vec3 nightMid = mix(vec3(0.020, 0.045, 0.115), vec3(0.028, 0.038, 0.058), overcast * 0.75);
+        vec3 nightHorizon = mix(vec3(0.055, 0.095, 0.178), vec3(0.052, 0.064, 0.086), overcast * 0.75);
         vec3 nightCol = mix(nightHorizon, nightMid, smoothstep(0.0, 0.26, elev));
         nightCol = mix(nightCol, nightZenith, smoothstep(0.24, 0.85, elev));
 
         if (d.y > 0.02) {
           float nFade = smoothstep(0.02, 0.22, d.y);
-          // Crisp anti-aliased multi-temperature starfield
+          float clearNightVis = clamp(1.0 - uCloudCover * 0.82 - uRainIntensity * 0.90, 0.06, 1.0);
+
+          // Realistic Procedural Moon (Basaltic Maria, Crater Highlands, Waxing-Gibbous Phase & Soft Halo)
+          vec3 moonDir = normalize(uMoonDir);
+          float moonDot = clamp(dot(d, moonDir), -1.0, 1.0);
+          float moonCos = max(moonDot, 1e-4);
+          float moonAngle = acos(moonDot);
+          float moonR = 0.0215; // ~1.23 deg crisp apparent lunar radius
+          float moonDisc = smoothstep(moonR * 1.05, moonR * 0.94, moonAngle);
+
+          // Atmospheric silvery lunar halo & moonlight sky scatter
+          vec3 moonHalo = vec3(0.42, 0.54, 0.76) * pow(moonCos, 130.0) * 0.24
+            + vec3(0.24, 0.34, 0.54) * pow(moonCos, 18.0) * 0.055;
+          nightCol += moonHalo * (0.28 + 0.72 * clearNightVis) * nFade;
+
+          // Crisp anti-aliased multi-temperature starfield (occluded behind moon disc & heavy clouds)
           vec2 sUv = d.xz / (d.y + 0.32) * 46.0;
           vec2 sCell = floor(sUv);
           vec2 sFrac = fract(sUv) - 0.5;
@@ -145,14 +199,50 @@ function createAtmosphericSkyMaterial(): THREE.ShaderMaterial {
           if (sRand > 0.945) {
             float sDist = length(sFrac - (vec2(skyHash(sCell + 7.1), skyHash(sCell + 19.3)) - 0.5) * 0.55);
             float twinkle = 0.72 + 0.28 * sin(uTime * 1.4 + sRand * 90.0);
-            float starCore = smoothstep(0.11, 0.015, sDist) * twinkle * nFade;
+            float starCore = smoothstep(0.11, 0.015, sDist) * twinkle * nFade * (1.0 - moonDisc) * clearNightVis;
             vec3 starTint = sRand > 0.978 ? vec3(0.82, 0.92, 1.25) : sRand > 0.962 ? vec3(1.15, 0.98, 0.78) : vec3(0.95, 0.97, 1.05);
             nightCol += starTint * starCore * 1.35;
           }
-          // Soft moonlit twilight cloud wisps
-          vec2 nUv = (d.xz / (d.y + 0.18)) * 0.75 + vec2(uTime * 0.004, 0.0);
-          float nCloud = smoothstep(0.54, 0.82, skyFbm(nUv * vec2(1.0, 0.65)));
-          nightCol += vec3(0.032, 0.056, 0.105) * nCloud * nFade;
+
+          // Render detailed lunar face inside the disc
+          if (moonDisc > 0.002) {
+            vec3 mUpRef = abs(moonDir.y) > 0.92 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+            vec3 mRight = normalize(cross(mUpRef, moonDir));
+            vec3 mUp = cross(moonDir, mRight);
+            vec3 mDelta = d - moonDir * moonDot;
+            vec2 mCoord = vec2(dot(mDelta, mRight), dot(mDelta, mUp)) / moonR;
+            float mR2 = dot(mCoord, mCoord);
+            float mZ = sqrt(max(1.0 - mR2, 0.0));
+            vec3 mNormal = normalize(vec3(mCoord, mZ + 1e-4));
+
+            // Procedural basaltic maria (darker lunar seas) + fine highland craters
+            float maria = skyFbm(mCoord * 2.35 + vec2(1.6, -0.85));
+            float craters = skyFbm(mCoord * 7.8 + vec2(-3.1, 4.4));
+            float finePits = skyNoise(mCoord * 18.0 + vec2(2.2, -5.1));
+            float albedo = clamp(0.62 + (maria - 0.5) * 0.62 + (craters - 0.5) * 0.24 + (finePits - 0.5) * 0.08, 0.26, 0.96);
+
+            // Physical waxing-gibbous terminator lighting + faint blue-grey earthshine on shadowed rim
+            vec3 moonSunDir = normalize(vec3(-0.58, 0.22, 0.78));
+            float ndotl = dot(mNormal, moonSunDir);
+            float phaseLit = smoothstep(-0.07, 0.20, ndotl) * (0.68 + 0.32 * max(ndotl, 0.0));
+            float limbSoft = 0.80 + 0.20 * pow(max(mZ, 1e-4), 0.45);
+            vec3 litSurface = vec3(1.36, 1.34, 1.26) * albedo * limbSoft;
+            vec3 earthshine = vec3(0.055, 0.075, 0.115) * (0.55 + 0.45 * albedo);
+            vec3 moonCol = mix(earthshine, litSurface, phaseLit);
+
+            float moonVis = (1.0 - uRainIntensity * 0.85) * (1.0 - uCloudCover * 0.55);
+            nightCol = mix(nightCol, moonCol, moonDisc * clamp(moonVis, 0.12, 1.0));
+          }
+
+          // Weather-driven moonlit night cloud deck (drifts softly across stars & moon)
+          vec2 nUv = (d.xz / (d.y + 0.18)) * 0.82 + vec2(uTime * windDrift * 0.75, uTime * windDrift * 0.22);
+          float nDensity = skyFbm(nUv * vec2(1.0, 0.72));
+          float nLo = mix(0.56, 0.22, uCloudCover);
+          float nHi = mix(0.84, 0.54, uCloudCover);
+          float nCloud = smoothstep(nLo, nHi, nDensity);
+          vec3 nCloudCol = mix(vec3(0.032, 0.052, 0.092), vec3(0.048, 0.058, 0.078), uRainIntensity)
+            + vec3(0.08, 0.10, 0.14) * pow(moonCos, 10.0) * (1.0 - uRainIntensity * 0.7);
+          nightCol = mix(nightCol, nCloudCol, nCloud * mix(0.38, 0.90, overcast) * nFade);
         } else {
           nightCol = mix(vec3(0.012, 0.018, 0.032), nightHorizon * 0.65, smoothstep(-0.2, 0.02, d.y));
         }
@@ -193,6 +283,27 @@ function createAtmosphericSkyMaterial(): THREE.ShaderMaterial {
           }
         }
 
+        // Rolling lush green Eastern Ghats hillocks (enabled ONLY for ACA-VDCA Visakhapatnam)
+        if (uHasEasternGhats > 0.5 && d.y > -0.04) {
+          float azim = atan(d.x, -d.z);
+          float hillBack = 0.048 + 0.036 * skyNoise(vec2(azim * 2.4 + 3.1, 1.7)) + 0.018 * sin(azim * 3.0 + 0.8);
+          float hillFront = 0.024 + 0.024 * skyNoise(vec2(azim * 3.6 - 1.5, 4.3)) + 0.012 * cos(azim * 2.0 - 0.5);
+          if (d.y < hillBack) {
+            float hNorm = clamp((d.y + 0.01) / max(0.01, hillBack), 0.0, 1.0);
+            float sunSlope = clamp(0.45 + 0.55 * (skyNoise(vec2(azim * 7.0 + 0.2, d.y * 10.0)) - skyNoise(vec2(azim * 7.0, d.y * 10.0))) * 6.0, 0.2, 1.0);
+            vec3 gBackDay = mix(vec3(0.11, 0.27, 0.16), vec3(0.20, 0.39, 0.22), sunSlope);
+            gBackDay = mix(vec3(0.30, 0.50, 0.64), gBackDay, 0.42 + 0.50 * hNorm);
+            vec3 gBackNight = mix(vec3(0.012, 0.025, 0.038), vec3(0.024, 0.048, 0.056), sunSlope);
+            finalSky = mix(gBackDay, gBackNight, uIsNight);
+          }
+          if (d.y < hillFront) {
+            float fNorm = clamp((d.y + 0.02) / max(0.01, hillFront + 0.02), 0.0, 1.0);
+            vec3 gFrontDay = mix(vec3(0.07, 0.20, 0.10), vec3(0.15, 0.33, 0.17), fNorm);
+            vec3 gFrontNight = mix(vec3(0.008, 0.018, 0.028), vec3(0.016, 0.032, 0.040), fNorm);
+            finalSky = mix(gFrontDay, gFrontNight, uIsNight);
+          }
+        }
+
         gl_FragColor = vec4(finalSky, 1.0);
       }
     `,
@@ -208,10 +319,16 @@ export function StadiumLighting({
   timeOfDay,
   cameraStage,
   focusedStand,
+  weather,
 }: StadiumLightingProps) {
   const isNight = timeOfDay === 'night';
   const isTowerVenue = venue.floodlightStyle !== 'roof-ring-360';
   const isBlockFocus = cameraStage === 'block' && focusedStand !== null;
+  const cloudCover = weather?.cloudCover ?? 0.22;
+  const rainIntensity = weather?.rainIntensity ?? 0;
+  const fogDensity = weather?.fogDensity ?? 0.03;
+  const windFactor = Math.min(1, (weather?.windSpeedKmh ?? 9) / 35);
+  const overcastFactor = Math.min(1, cloudCover * 0.65 + rainIntensity * 0.5);
 
   const ambientRef = useRef<THREE.AmbientLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
@@ -247,7 +364,21 @@ export function StadiumLighting({
   useEffect(() => {
     skyMat.uniforms.uIsNight.value = isNight ? 1.0 : 0.0;
     skyMat.uniforms.uHasHimalayas.value = venue.hasHimalayanBackdrop ? 1.0 : 0.0;
-  }, [isNight, venue.hasHimalayanBackdrop, skyMat]);
+    skyMat.uniforms.uHasEasternGhats.value = venue.hasEasternGhatsHills ? 1.0 : 0.0;
+    skyMat.uniforms.uCloudCover.value = cloudCover;
+    skyMat.uniforms.uRainIntensity.value = rainIntensity;
+    skyMat.uniforms.uFogDensity.value = fogDensity;
+    skyMat.uniforms.uWindFactor.value = windFactor;
+  }, [
+    isNight,
+    venue.hasHimalayanBackdrop,
+    venue.hasEasternGhatsHills,
+    cloudCover,
+    rainIntensity,
+    fogDensity,
+    windFactor,
+    skyMat,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -357,13 +488,18 @@ export function StadiumLighting({
     const d = dimFactorRef.current;
 
     if (ambientRef.current) {
-      ambientRef.current.intensity = (isNight ? 0.14 : 0.17) * d;
+      const weatherAmb = isNight ? 1.0 : 1.0 + overcastFactor * 0.42;
+      ambientRef.current.intensity = (isNight ? 0.14 : 0.17) * weatherAmb * d;
     }
     if (hemiRef.current) {
-      hemiRef.current.intensity = (isNight ? 0.28 : 0.54) * d;
+      const weatherHemi = isNight ? 1.0 : 1.0 + overcastFactor * 0.25;
+      hemiRef.current.intensity = (isNight ? 0.28 : 0.54) * weatherHemi * d;
     }
     if (keyDirRef.current) {
-      keyDirRef.current.intensity = (isNight ? 0.32 : 3.65) * d;
+      const sunWeatherAtten = isNight
+        ? 1.0
+        : THREE.MathUtils.clamp(1.0 - cloudCover * 0.48 - rainIntensity * 0.40, 0.28, 1.0);
+      keyDirRef.current.intensity = (isNight ? 0.32 : 3.65 * sunWeatherAtten) * d;
     }
     if (fillDirRef.current) {
       fillDirRef.current.intensity = (isNight ? 0.16 : 0.48) * d;
@@ -416,17 +552,24 @@ export function StadiumLighting({
     }
   });
 
+  const fogColor = isNight
+    ? rainIntensity > 0.1
+      ? '#0d1524'
+      : '#091122'
+    : overcastFactor > 0.45
+      ? '#8fa0b3'
+      : '#6fa4d8';
+  const fogNear = Math.round((isNight ? 320 : 380) * (1 - fogDensity * 0.55));
+  const fogFar = Math.round((isNight ? 960 : 1080) * (1 - fogDensity * 0.42));
+
   return (
     <group name="stadium-lighting">
-      <color attach="background" args={[isNight ? '#040814' : '#4f92d6']} />
-      <fog
-        attach="fog"
-        args={[isNight ? '#091122' : '#6fa4d8', isNight ? 280 : 340, isNight ? 700 : 880]}
-      />
+      <color attach="background" args={[isNight ? '#040814' : overcastFactor > 0.5 ? '#6d7c8f' : '#4f92d6']} />
+      <fog attach="fog" args={[fogColor, fogNear, fogFar]} />
 
       {/* Zero-RAM Linear HDR GLSL Atmospheric Sky Dome with Volumetric Clouds & Starfield */}
       <mesh name="sky-dome" material={skyMat} frustumCulled={false}>
-        <sphereGeometry args={[560, 48, 32]} />
+        <sphereGeometry args={[1100, 48, 32]} />
       </mesh>
 
       <Environment key={`${venue.venueId}-${timeOfDay}`} resolution={256} frames={1}>

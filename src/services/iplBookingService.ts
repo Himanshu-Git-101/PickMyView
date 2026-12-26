@@ -86,7 +86,7 @@ export function estimateAvailableForMatch(
   match: IplMatchFixture,
   capacityBenchmark: number
 ): number {
-  const ratio = match.isMarquee ? 0.61 : 0.70;
+  const ratio = match.isMarquee ? 0.61 : 0.7;
   const jitter = deterministicUnitFloat(`avail:${match.matchId}`) * 0.06 - 0.03;
   const raw = Math.round((capacityBenchmark * Math.max(0.28, ratio + jitter)) / 100) * 100;
   return Math.max(120, raw);
@@ -134,17 +134,40 @@ function writeLocalTickets(orders: TicketOrder[]): void {
 let cachedBackendOnline: boolean | null = null;
 let lastProbeMs = 0;
 
+/**
+ * Probes `/api/health` cleanly and verifies actual JSON response (never fooled by
+ * static SPA `index.html` 200 fallbacks on Vercel, Netlify, or Cloudflare Pages).
+ * On static hosts, caches offline status for the entire session so bookings run at 0ms latency.
+ */
 async function isBackendReachable(): Promise<boolean> {
+  const isLocalHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+
+  // On deployed static domains without an explicit API override, lock to instant local mode after 1 probe
+  if (cachedBackendOnline === false && !isLocalHost) {
+    return false;
+  }
+
   const now = Date.now();
-  if (cachedBackendOnline !== null && now - lastProbeMs < 15000) {
+  if (cachedBackendOnline !== null && now - lastProbeMs < 30000) {
     return cachedBackendOnline;
   }
   lastProbeMs = now;
   const ctrl = new AbortController();
-  const timer = window.setTimeout(() => ctrl.abort(), 450);
+  const timer = window.setTimeout(() => ctrl.abort(), 400);
   try {
-    const res = await fetch('/api/health', { signal: ctrl.signal });
-    cachedBackendOnline = res.ok;
+    const res = await fetch('/api/health', {
+      signal: ctrl.signal,
+      headers: { Accept: 'application/json' },
+    });
+    const contentType = res.headers.get('content-type') ?? '';
+    if (res.ok && contentType.includes('application/json')) {
+      const payload = await res.json();
+      cachedBackendOnline = Boolean(payload && payload.ok !== false);
+    } else {
+      cachedBackendOnline = false;
+    }
   } catch {
     cachedBackendOnline = false;
   } finally {
@@ -180,13 +203,14 @@ export async function fetchMatchDeltaState(matchId: string): Promise<MatchDeltaS
       const res = await fetch(
         `/api/matches/${encodeURIComponent(matchId)}/state?clientId=${encodeURIComponent(clientId)}`
       );
-      if (res.ok) {
+      if (res.ok && (res.headers.get('content-type') ?? '').includes('application/json')) {
         const data = await res.json();
         return {
           ...data,
           engine: 'fastapi-sqlite',
         };
       }
+      cachedBackendOnline = false;
     } catch {
       cachedBackendOnline = false;
     }
@@ -206,14 +230,17 @@ export async function holdMatchSeats(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ clientId, seatIds }),
       });
-      const data = await res.json();
-      if (res.ok) {
-        return { delta: { ...data, engine: 'fastapi-sqlite' } };
+      if ((res.headers.get('content-type') ?? '').includes('application/json')) {
+        const data = await res.json();
+        if (res.ok) {
+          return { delta: { ...data, engine: 'fastapi-sqlite' } };
+        }
+        return {
+          delta: { ...(data.state ?? getLocalDelta(matchId)), engine: 'fastapi-sqlite' },
+          error: data.error,
+        };
       }
-      return {
-        delta: { ...(data.state ?? getLocalDelta(matchId)), engine: 'fastapi-sqlite' },
-        error: data.error,
-      };
+      cachedBackendOnline = false;
     } catch {
       cachedBackendOnline = false;
     }
@@ -221,9 +248,24 @@ export async function holdMatchSeats(
 
   const store = readLocalDeltas();
   const entry = store[matchId] ?? { booked: [], myHeld: [], expiresAtMs: null };
+  if (entry.expiresAtMs && entry.expiresAtMs <= Date.now()) {
+    entry.myHeld = [];
+    entry.expiresAtMs = null;
+  }
   const bookedSet = new Set(entry.booked);
   const heldSet = new Set(entry.myHeld);
-  const fresh = seatIds.filter((id) => !bookedSet.has(id) && !heldSet.has(id));
+  const fresh = seatIds.filter(
+    (id) =>
+      !bookedSet.has(id) &&
+      !heldSet.has(id) &&
+      getBaselineSeatStatus(matchId, id) === 'available'
+  );
+  if (fresh.length === 0 && seatIds.every((id) => bookedSet.has(id))) {
+    return {
+      delta: getLocalDelta(matchId),
+      error: 'Selected seat is already booked.',
+    };
+  }
   if (bookedSet.size + heldSet.size + fresh.length > MAX_TICKETS_PER_MATCH) {
     return {
       delta: getLocalDelta(matchId),
@@ -250,9 +292,10 @@ export async function releaseMatchSeats(
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ clientId, seatIds }),
       });
-      if (res.ok) {
+      if (res.ok && (res.headers.get('content-type') ?? '').includes('application/json')) {
         return { ...(await res.json()), engine: 'fastapi-sqlite' };
       }
+      cachedBackendOnline = false;
     } catch {
       cachedBackendOnline = false;
     }
@@ -276,6 +319,9 @@ export async function confirmMatchTicketOrder(
   orderInput: Omit<TicketOrder, 'bookingReference' | 'confirmedAtIso'>
 ): Promise<{ delta: MatchDeltaState; order: TicketOrder }> {
   const clientId = getClientId();
+  let backendOrder: TicketOrder | null = null;
+  let backendDelta: MatchDeltaState | null = null;
+
   if (await isBackendReachable()) {
     try {
       const res = await fetch(
@@ -286,18 +332,20 @@ export async function confirmMatchTicketOrder(
           body: JSON.stringify({ clientId, order: orderInput }),
         }
       );
-      if (res.ok) {
+      if (res.ok && (res.headers.get('content-type') ?? '').includes('application/json')) {
         const data = await res.json();
-        return {
-          delta: { ...data.state, engine: 'fastapi-sqlite' },
-          order: data.order as TicketOrder,
-        };
+        backendDelta = { ...data.state, engine: 'fastapi-sqlite' };
+        backendOrder = data.order as TicketOrder;
+      } else {
+        cachedBackendOnline = false;
       }
     } catch {
       cachedBackendOnline = false;
     }
   }
 
+  // Always mirror confirmed orders & booked seats into localStorage as well so
+  // tickets persist seamlessly even if the user later opens the static build offline
   const store = readLocalDeltas();
   const entry = store[orderInput.matchId] ?? { booked: [], myHeld: [], expiresAtMs: null };
   const confirmedIds = orderInput.seats.map((s) => s.seatId);
@@ -307,31 +355,45 @@ export async function confirmMatchTicketOrder(
   store[orderInput.matchId] = entry;
   writeLocalDeltas(store);
 
-  const ref = `PMV-IPL27-${Math.floor(100000 + Math.random() * 900000)}`;
-  const order: TicketOrder = {
+  const order: TicketOrder = backendOrder ?? {
     ...orderInput,
-    bookingReference: ref,
+    bookingReference: `PMV-IPL27-${Math.floor(100000 + Math.random() * 900000)}`,
     confirmedAtIso: new Date().toISOString(),
   };
-  const tickets = readLocalTickets();
-  writeLocalTickets([order, ...tickets]);
-  return { delta: getLocalDelta(orderInput.matchId), order };
+  const existing = readLocalTickets().filter(
+    (t) => t.bookingReference !== order.bookingReference
+  );
+  writeLocalTickets([order, ...existing]);
+
+  return {
+    delta: backendDelta ?? getLocalDelta(orderInput.matchId),
+    order,
+  };
 }
 
 export async function fetchAllTicketOrders(): Promise<TicketOrder[]> {
   const clientId = getClientId();
+  const localOrders = readLocalTickets();
   if (await isBackendReachable()) {
     try {
       const res = await fetch(`/api/tickets?clientId=${encodeURIComponent(clientId)}`);
-      if (res.ok) {
+      if (res.ok && (res.headers.get('content-type') ?? '').includes('application/json')) {
         const data = await res.json();
-        if (Array.isArray(data.orders)) return data.orders as TicketOrder[];
+        if (Array.isArray(data.orders)) {
+          const merged = new Map<string, TicketOrder>();
+          for (const o of data.orders as TicketOrder[]) merged.set(o.bookingReference, o);
+          for (const o of localOrders) {
+            if (!merged.has(o.bookingReference)) merged.set(o.bookingReference, o);
+          }
+          return Array.from(merged.values());
+        }
       }
+      cachedBackendOnline = false;
     } catch {
       cachedBackendOnline = false;
     }
   }
-  return readLocalTickets();
+  return localOrders;
 }
 
 export async function resetMatchDeltaState(matchId: string): Promise<MatchDeltaState> {
@@ -343,9 +405,14 @@ export async function resetMatchDeltaState(matchId: string): Promise<MatchDeltaS
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ clientId }),
       });
-      if (res.ok) {
+      if (res.ok && (res.headers.get('content-type') ?? '').includes('application/json')) {
+        const store = readLocalDeltas();
+        delete store[matchId];
+        writeLocalDeltas(store);
+        writeLocalTickets(readLocalTickets().filter((t) => t.matchId !== matchId));
         return { ...(await res.json()), engine: 'fastapi-sqlite' };
       }
+      cachedBackendOnline = false;
     } catch {
       cachedBackendOnline = false;
     }

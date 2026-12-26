@@ -2766,12 +2766,19 @@ export function createScoreboardTexture(
   ctx.fillStyle = 'rgba(148, 163, 184, 0.28)';
   ctx.fillRect(580, 118, 2, 200);
 
-  // Right panel: Batter stats & venue ends
+  // Right panel: Dynamic IPL 2027 captain matchup & venue ends
+  const homeLast = homeTeam
+    ? (homeTeam.captainName.split(/\s+/).pop() || homeTeam.code).toUpperCase().slice(0, 10)
+    : 'GILL';
+  const awayLast = awayTeam
+    ? (awayTeam.captainName.split(/\s+/).pop() || awayTeam.code).toUpperCase().slice(0, 10)
+    : 'KOHLI';
+
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '700 29px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('GILL*     114 (96)', 612, 166);
+  ctx.fillText(activeMatch ? `${homeLast}*  84 (49)` : 'GILL*     114 (96)', 612, 166);
   ctx.fillStyle = '#cbd5e1';
-  ctx.fillText('KOHLI      82 (74)', 612, 214);
+  ctx.fillText(activeMatch ? `BOWL: ${awayLast}` : 'KOHLI      82 (74)', 612, 214);
 
   ctx.fillStyle = '#38bdf8';
   ctx.font = '700 21px "Plus Jakarta Sans", sans-serif';
@@ -2875,4 +2882,251 @@ export function createFloodlightGlowTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+
+/**
+ * Bush-hammered architectural granite & precast concrete radial stair-tread PBR
+ * with machined carborundum anti-slip grip grooves, quartz mineral speckle, and step-edge AO.
+ */
+export function createStairTreadPBR(): SurfacePBR {
+  const size = 256;
+  const rand = makeSeededRand(91423);
+
+  const albedoCanvas = document.createElement('canvas');
+  albedoCanvas.width = size;
+  albedoCanvas.height = size;
+  const actx = albedoCanvas.getContext('2d')!;
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const rctx = roughCanvas.getContext('2d')!;
+
+  const heightCanvas = document.createElement('canvas');
+  heightCanvas.width = size;
+  heightCanvas.height = size;
+  const hctx = heightCanvas.getContext('2d')!;
+
+  const aoCanvas = document.createElement('canvas');
+  aoCanvas.width = size;
+  aoCanvas.height = size;
+  const aoctx = aoCanvas.getContext('2d')!;
+
+  // Base honed light architectural granite slab
+  actx.fillStyle = '#8b939e';
+  actx.fillRect(0, 0, size, size);
+  rctx.fillStyle = 'rgb(218,218,218)';
+  rctx.fillRect(0, 0, size, size);
+  hctx.fillStyle = 'rgb(138,138,138)';
+  hctx.fillRect(0, 0, size, size);
+  aoctx.fillStyle = 'rgb(242,242,242)';
+  aoctx.fillRect(0, 0, size, size);
+
+  // Fine granite mineral aggregate speckle (feldspar + dark biotite + quartz)
+  for (let i = 0; i < 4200; i++) {
+    const x = Math.floor(rand() * size);
+    const y = Math.floor(rand() * size);
+    const w = 1 + Math.floor(rand() * 2);
+    const tone = rand();
+    if (tone > 0.62) {
+      actx.fillStyle = 'rgba(226, 232, 240, 0.28)';
+      hctx.fillStyle = 'rgba(175, 175, 175, 0.35)';
+    } else if (tone < 0.28) {
+      actx.fillStyle = 'rgba(51, 65, 85, 0.26)';
+      hctx.fillStyle = 'rgba(96, 96, 96, 0.35)';
+    } else {
+      actx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+      hctx.fillStyle = 'rgba(148, 148, 148, 0.25)';
+    }
+    actx.fillRect(x, y, w, w);
+    hctx.fillRect(x, y, w, w);
+  }
+
+  // Subtle center foot-traffic polish band
+  const wearGrad = rctx.createLinearGradient(0, 0, size, 0);
+  wearGrad.addColorStop(0, 'rgba(232,232,232,0.5)');
+  wearGrad.addColorStop(0.5, 'rgba(182,182,182,0.55)');
+  wearGrad.addColorStop(1, 'rgba(232,232,232,0.5)');
+  rctx.fillStyle = wearGrad;
+  rctx.fillRect(0, 0, size, size);
+
+  // 4 machined carborundum anti-slip grip channels along the leading step edge (bottom of UV)
+  for (let g = 0; g < 4; g++) {
+    const gy = size - 36 + g * 8;
+    actx.fillStyle = '#3b424d';
+    actx.fillRect(6, gy, size - 12, 4);
+    rctx.fillStyle = 'rgb(244,244,244)';
+    rctx.fillRect(6, gy, size - 12, 4);
+    hctx.fillStyle = 'rgb(64,64,64)';
+    hctx.fillRect(6, gy, size - 12, 4);
+    aoctx.fillStyle = 'rgb(168,168,168)';
+    aoctx.fillRect(6, gy, size - 12, 4);
+  }
+
+  // Precast joint seam & riser back-corner contact AO
+  aoctx.fillStyle = 'rgb(165,165,165)';
+  aoctx.fillRect(0, 0, size, 7);
+  actx.fillStyle = 'rgba(55, 65, 81, 0.35)';
+  actx.fillRect(0, 0, size, 4);
+  actx.fillRect(size / 2 - 1, 0, 2, size);
+  hctx.fillStyle = 'rgb(88,88,88)';
+  hctx.fillRect(size / 2 - 1, 0, 2, size);
+
+  const map = new THREE.CanvasTexture(albedoCanvas);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.ClampToEdgeWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.ClampToEdgeWrapping;
+  roughnessMap.colorSpace = THREE.NoColorSpace;
+
+  const normalMap = heightCanvasToNormalTexture(heightCanvas, 1.9, 1, 1, true);
+  const aoMap = aoCanvasToTexture(aoCanvas, 1, 1, false);
+
+  return {
+    map,
+    roughnessMap,
+    normalMap,
+    aoMap,
+    dispose: () => {
+      map.dispose();
+      roughnessMap.dispose();
+      normalMap.dispose();
+      aoMap.dispose();
+    },
+  };
+}
+
+/**
+ * Woven stadium players' walk-out carpet runner PBR (albedo with subtle border trim,
+ * ribbed pile normal map, and soft velvet-pile roughness map).
+ */
+export function createRibbedCarpetPBR(): MoldedSeatPBR {
+  const size = 256;
+  const rand = makeSeededRand(55217);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const rctx = roughCanvas.getContext('2d')!;
+  rctx.fillStyle = 'rgb(228,228,228)';
+  rctx.fillRect(0, 0, size, size);
+
+  const heightCanvas = document.createElement('canvas');
+  heightCanvas.width = size;
+  heightCanvas.height = size;
+  const hctx = heightCanvas.getContext('2d')!;
+  hctx.fillStyle = 'rgb(128,128,128)';
+  hctx.fillRect(0, 0, size, size);
+
+  // Tight woven horizontal carpet ribs + tufted fiber micro-grain
+  for (let y = 0; y < size; y += 4) {
+    hctx.fillStyle = y % 8 === 0 ? 'rgb(166,166,166)' : 'rgb(96,96,96)';
+    hctx.fillRect(0, y, size, 2);
+    rctx.fillStyle = y % 8 === 0 ? 'rgb(216,216,216)' : 'rgb(240,240,240)';
+    rctx.fillRect(0, y, size, 2);
+  }
+  for (let i = 0; i < 3200; i++) {
+    const x = Math.floor(rand() * size);
+    const y = Math.floor(rand() * size);
+    const v = Math.round(110 + rand() * 44);
+    hctx.fillStyle = `rgba(${v},${v},${v},0.45)`;
+    hctx.fillRect(x, y, 2, 1);
+  }
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(2, 6);
+  roughnessMap.colorSpace = THREE.NoColorSpace;
+
+  const normalMap = heightCanvasToNormalTexture(heightCanvas, 1.8, 2, 6, true);
+
+  return {
+    roughnessMap,
+    normalMap,
+    dispose: () => {
+      roughnessMap.dispose();
+      normalMap.dispose();
+    },
+  };
+}
+
+/**
+ * Diamond-quilted & perforated pro-sports leather upholstery PBR for the 22-seat IPL team dugouts.
+ */
+export function createQuiltedDugoutLeatherPBR(): MoldedSeatPBR {
+  const size = 256;
+  const rand = makeSeededRand(67421);
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const rctx = roughCanvas.getContext('2d')!;
+  rctx.fillStyle = 'rgb(118,118,118)';
+  rctx.fillRect(0, 0, size, size);
+
+  const heightCanvas = document.createElement('canvas');
+  heightCanvas.width = size;
+  heightCanvas.height = size;
+  const hctx = heightCanvas.getContext('2d')!;
+  hctx.fillStyle = 'rgb(154,154,154)';
+  hctx.fillRect(0, 0, size, size);
+
+  // Subtle leather pebble grain
+  for (let i = 0; i < 3000; i++) {
+    const x = Math.floor(rand() * size);
+    const y = Math.floor(rand() * size);
+    const v = Math.round(136 + rand() * 32);
+    hctx.fillStyle = `rgba(${v},${v},${v},0.45)`;
+    hctx.fillRect(x, y, 2, 2);
+  }
+
+  // Quilted diamond stitching channels
+  hctx.strokeStyle = 'rgb(64,64,64)';
+  hctx.lineWidth = 3;
+  rctx.strokeStyle = 'rgb(198,198,198)';
+  rctx.lineWidth = 3;
+  const step = 32;
+  for (let offset = -size; offset <= size * 2; offset += step) {
+    hctx.beginPath();
+    hctx.moveTo(offset, 0);
+    hctx.lineTo(offset + size, size);
+    hctx.stroke();
+
+    hctx.beginPath();
+    hctx.moveTo(offset, size);
+    hctx.lineTo(offset + size, 0);
+    hctx.stroke();
+
+    rctx.beginPath();
+    rctx.moveTo(offset, 0);
+    rctx.lineTo(offset + size, size);
+    rctx.stroke();
+
+    rctx.beginPath();
+    rctx.moveTo(offset, size);
+    rctx.lineTo(offset + size, 0);
+    rctx.stroke();
+  }
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(2, 2);
+  roughnessMap.colorSpace = THREE.NoColorSpace;
+
+  const normalMap = heightCanvasToNormalTexture(heightCanvas, 2.0, 2, 2, true);
+
+  return {
+    roughnessMap,
+    normalMap,
+    dispose: () => {
+      roughnessMap.dispose();
+      normalMap.dispose();
+    },
+  };
 }

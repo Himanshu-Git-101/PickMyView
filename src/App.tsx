@@ -23,6 +23,11 @@ import {
   resetMatchDeltaState,
   type MatchDeltaState,
 } from './services/iplBookingService';
+import {
+  fetchVenueWeather,
+  getFallbackVenueWeather,
+  type VenueWeatherState,
+} from './services/weatherService';
 import type {
   BookingConfirmation,
   SeatStatusMap,
@@ -145,6 +150,9 @@ export default function App() {
   const [hoveredSeat, setHoveredSeat] = useState<SeatNode | null>(null);
   const [hoveredSection, setHoveredSection] = useState<HoveredSectionInfo | null>(null);
   const [timeOfDay, setTimeOfDay] = useState<TimeOfDay>('night');
+  const [venueWeather, setVenueWeather] = useState<VenueWeatherState | null>(() =>
+    getFallbackVenueWeather(getVenueById(DEFAULT_VENUE_ID))
+  );
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [isTourActive, setIsTourActive] = useState(false);
   const [tourShotIndex, setTourShotIndex] = useState(0);
@@ -185,6 +193,18 @@ export default function App() {
       active = false;
     };
   }, []);
+
+  // Sync live real-world weather for the active stadium (Open-Meteo, 10-min cache + offline fallback)
+  useEffect(() => {
+    let active = true;
+    setVenueWeather(getFallbackVenueWeather(activeVenue));
+    fetchVenueWeather(activeVenue).then((data) => {
+      if (active) setVenueWeather(data);
+    });
+    return () => {
+      active = false;
+    };
+  }, [activeVenue]);
 
   // Sync per-match seat lock deltas whenever switching matches or stadiums
   useEffect(() => {
@@ -620,44 +640,52 @@ export default function App() {
     [effectiveMatchKey]
   );
 
-  const handleConfirmBooking = useCallback(async () => {
-    if (heldSeats.length === 0) return;
-    setIsBusy(true);
-    setBookingError(null);
-    try {
-      const seatItems = heldSeats.map((s) => ({
-        seatId: s.id,
-        standId: s.standId,
-        standName: s.standName,
-        tierName: s.tierName,
-        blockCode: s.blockCode,
-        row: s.row,
-        seatNumber: s.seatNumber,
-        priceINR: getEffectiveSeatPrice(s.basePriceINR, activeMatch),
-      }));
-      const totalINR = seatItems.reduce((sum, s) => sum + s.priceINR, 0);
-      const { delta, order } = await confirmMatchTicketOrder({
-        matchId: effectiveMatchKey,
-        matchNumber: activeMatch?.matchNumber ?? 1,
-        matchTitle: activeMatch?.title ?? activeVenue.match.title,
-        dateTimeLabel: activeMatch?.dateTimeLabel ?? activeVenue.match.dateTimeLabel,
-        venueId: activeVenue.venueId,
-        venueName: activeVenue.name,
-        city: activeVenue.city,
-        seats: seatItems,
-        totalINR,
-      });
-      setMatchDelta(delta);
-      setTicketOrders((prev) => [order, ...prev]);
-      setLastConfirmation({
-        bookingReference: order.bookingReference,
-        seatIds: seatItems.map((s) => s.seatId),
-        confirmedAtIso: order.confirmedAtIso,
-      });
-    } finally {
-      setIsBusy(false);
-    }
-  }, [activeMatch, activeVenue, effectiveMatchKey, heldSeats]);
+  const handleConfirmBooking = useCallback(
+    async (attendee?: { attendeeName?: string; attendeeContact?: string }) => {
+      if (heldSeats.length === 0) return;
+      setIsBusy(true);
+      setBookingError(null);
+      try {
+        const seatItems = heldSeats.map((s) => ({
+          seatId: s.id,
+          standId: s.standId,
+          standName: s.standName,
+          tierName: s.tierName,
+          blockCode: s.blockCode,
+          row: s.row,
+          seatNumber: s.seatNumber,
+          priceINR: getEffectiveSeatPrice(s.basePriceINR, activeMatch),
+        }));
+        const totalINR = seatItems.reduce((sum, s) => sum + s.priceINR, 0);
+        const { delta, order } = await confirmMatchTicketOrder({
+          matchId: effectiveMatchKey,
+          matchNumber: activeMatch?.matchNumber ?? 1,
+          matchTitle: activeMatch?.title ?? activeVenue.match.title,
+          dateTimeLabel: activeMatch?.dateTimeLabel ?? activeVenue.match.dateTimeLabel,
+          venueId: activeVenue.venueId,
+          venueName: activeVenue.name,
+          city: activeVenue.city,
+          seats: seatItems,
+          totalINR,
+          attendeeName: attendee?.attendeeName?.trim() || undefined,
+          attendeeContact: attendee?.attendeeContact?.trim() || undefined,
+        });
+        setMatchDelta(delta);
+        setTicketOrders((prev) => [
+          order,
+          ...prev.filter((o) => o.bookingReference !== order.bookingReference),
+        ]);
+        setLastConfirmation({
+          bookingReference: order.bookingReference,
+          seatIds: seatItems.map((s) => s.seatId),
+          confirmedAtIso: order.confirmedAtIso,
+        });
+      } finally {
+        setIsBusy(false);
+      }
+    },
+    [activeMatch, activeVenue, effectiveMatchKey, heldSeats]
+  );
 
   const handleResetDemo = useCallback(async () => {
     setIsBusy(true);
@@ -715,6 +743,7 @@ export default function App() {
         focusedStand={focusedStand}
         cameraStage={cameraStage}
         timeOfDay={timeOfDay}
+        weather={venueWeather}
         isTourActive={isTourActive}
         tourShotIndex={tourShotIndex}
         activeMatch={activeMatch}
@@ -730,6 +759,7 @@ export default function App() {
         seats={seats}
         cameraStage={cameraStage}
         timeOfDay={timeOfDay}
+        weather={venueWeather}
         focusedStand={focusedStand}
         selectedSeat={selectedSeat}
         hoveredSeat={hoveredSeat}

@@ -59,6 +59,12 @@ export interface IplTeamInfo {
   name: string;
   shortName: string;
   city: string;
+  captainName: string;
+  coachName: string;
+  logoUrl: string;
+  captainUrl: string;
+  bannerBgHex: string;
+  bannerAccentHex: string;
   primaryColor3D: string;
   accentColor3D: string;
   primaryVenueId: string;
@@ -105,6 +111,8 @@ export interface TicketOrder {
   seats: BookedSeatTicketItem[];
   totalINR: number;
   confirmedAtIso: string;
+  attendeeName?: string;
+  attendeeContact?: string;
 }
 
 export type WallFacadeStyle =
@@ -212,6 +220,7 @@ export interface VenueConfig {
   clubHouseAngleDeg?: number;
   homeTeam?: IplTeamCode;
   hasHimalayanBackdrop?: boolean;
+  hasEasternGhatsHills?: boolean;
   /** Optional custom architectural material palette (auto-synthesized uniquely when omitted) */
   materialProfile?: VenueMaterialProfile;
   /** True for user-created stadiums built at runtime with the full shared shader/PBR engine */

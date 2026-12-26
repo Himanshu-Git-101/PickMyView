@@ -1,0 +1,9 @@
+assets/
+blender/
+backend/
+tmp/
+scripts/
+public/stadium-media/
+public/stadium-references/
+*.pyc
+__pycache__/

@@ -73,6 +73,36 @@ function buildOvalTubeGeometry(
   return new THREE.TubeGeometry(curve, segments, tubeRadius, 8, true);
 }
 
+function buildOvalFlatRingGeometry(
+  rxIn: number,
+  rzIn: number,
+  rxOut: number,
+  rzOut: number,
+  segments = 128
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const u = i / segments;
+    const th = u * Math.PI * 2;
+    const s = Math.sin(th);
+    const c = -Math.cos(th);
+    positions.push(rxIn * s, 0, rzIn * c, rxOut * s, 0, rzOut * c);
+    uvs.push(u * 40, 0, u * 40, 1);
+  }
+  for (let i = 0; i < segments; i++) {
+    const a = i * 2;
+    indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
+}
+
 function buildOvalRibbonWallGeometry(
   rx: number,
   rz: number,
@@ -188,79 +218,6 @@ function createTobleroneCushionGeometry(): THREE.BufferGeometry {
   return geom;
 }
 
-function TeamDugout({ position, rotationY }: { position: [number, number, number]; rotationY: number }) {
-  const seatXs = [-4.05, -3.15, -2.25, -1.35, -0.45, 0.45, 1.35, 2.25, 3.15, 4.05];
-  const ribXs = [-4.6, -2.3, 0, 2.3, 4.6];
-  return (
-    <group position={position} rotation={[0, rotationY, 0]}>
-      {/* Non-slip recessed base plinth */}
-      <mesh position={[0, 0.09, 0]} receiveShadow>
-        <boxGeometry args={[9.6, 0.18, 2.7]} />
-        <meshStandardMaterial color="#18202c" roughness={0.78} metalness={0.18} />
-      </mesh>
-      {/* Low tinted polycarbonate back wind-screen */}
-      <mesh position={[0, 1.08, -1.24]} castShadow>
-        <boxGeometry args={[9.4, 1.82, 0.08]} />
-        <meshPhysicalMaterial
-          color="#1e293b"
-          roughness={0.22}
-          metalness={0.25}
-          clearcoat={0.75}
-          transparent
-          opacity={0.82}
-        />
-      </mesh>
-      {/* 5 curved architectural tubular steel C-frame ribs */}
-      {ribXs.map((rx) => (
-        <group key={rx} position={[rx, 0, 0]}>
-          <mesh position={[0, 1.08, -1.26]} castShadow>
-            <cylinderGeometry args={[0.05, 0.05, 2.0, 8]} />
-            <meshStandardMaterial color="#334155" roughness={0.36} metalness={0.78} />
-          </mesh>
-          <mesh position={[0, 2.24, -0.35]} rotation={[Math.PI / 2 - 0.16, 0, 0]}>
-            <cylinderGeometry args={[0.048, 0.048, 2.35, 8]} />
-            <meshStandardMaterial color="#334155" roughness={0.36} metalness={0.78} />
-          </mesh>
-        </group>
-      ))}
-      {/* Curved smoked polycarbonate broadcast canopy */}
-      <mesh position={[0, 2.18, -0.25]} rotation={[0.16, 0, 0]}>
-        <boxGeometry args={[9.5, 0.08, 2.4]} />
-        <meshPhysicalMaterial
-          color="#60a5fa"
-          roughness={0.14}
-          metalness={0.18}
-          clearcoat={0.95}
-          transparent
-          opacity={0.38}
-        />
-      </mesh>
-      {/* 10 individual contoured racing-style team bucket seats */}
-      {seatXs.map((sx) => (
-        <group key={sx} position={[sx, 0.18, -0.45]}>
-          <mesh position={[0, 0.34, 0.08]}>
-            <boxGeometry args={[0.56, 0.1, 0.48]} />
-            <meshStandardMaterial color="#1e3a8a" roughness={0.48} />
-          </mesh>
-          <mesh position={[0, 0.72, -0.14]} rotation={[-0.14, 0, 0]}>
-            <boxGeometry args={[0.54, 0.68, 0.1]} />
-            <meshStandardMaterial color="#1e3a8a" roughness={0.48} />
-          </mesh>
-          <mesh position={[0, 1.09, -0.19]} rotation={[-0.14, 0, 0]}>
-            <boxGeometry args={[0.42, 0.18, 0.09]} />
-            <meshStandardMaterial color="#dc2626" roughness={0.46} />
-          </mesh>
-        </group>
-      ))}
-      {/* Front brushed stainless-steel lean rail */}
-      <mesh position={[0, 0.92, 1.15]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.035, 0.035, 9.2, 8]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.26} metalness={0.88} />
-      </mesh>
-    </group>
-  );
-}
-
 export function PlayingField({ venue, timeOfDay, activeMatch }: PlayingFieldProps) {
   const { field, sightScreens } = venue;
   const isNight = timeOfDay === 'night';
@@ -372,6 +329,19 @@ export function PlayingField({ venue, timeOfDay, activeMatch }: PlayingFieldProp
     [field.semiMinorX, field.semiMajorZ]
   );
 
+  // Outer perimeter synthetic apron RING only (ZERO overlapping disk underneath the grass!)
+  const perimeterApronRingGeom = useMemo(
+    () =>
+      buildOvalFlatRingGeometry(
+        field.semiMinorX - 0.15,
+        field.semiMajorZ - 0.15,
+        field.semiMinorX + 3.4,
+        field.semiMajorZ + 3.4,
+        144
+      ),
+    [field.semiMinorX, field.semiMajorZ]
+  );
+
   const thirtyYardGeom = useMemo(() => {
     const pts = buildThirtyYardCirclePoints();
     const curve = new THREE.CatmullRomCurve3(pts, true);
@@ -386,9 +356,16 @@ export function PlayingField({ venue, timeOfDay, activeMatch }: PlayingFieldProp
       boundaryRopeGeom.dispose();
       drainageGutterGeom.dispose();
       ledRibbonGeom.dispose();
+      perimeterApronRingGeom.dispose();
       thirtyYardGeom.dispose();
     };
-  }, [boundaryRopeGeom, drainageGutterGeom, ledRibbonGeom, thirtyYardGeom]);
+  }, [
+    boundaryRopeGeom,
+    drainageGutterGeom,
+    ledRibbonGeom,
+    perimeterApronRingGeom,
+    thirtyYardGeom,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -451,14 +428,8 @@ export function PlayingField({ venue, timeOfDay, activeMatch }: PlayingFieldProp
         />
       </mesh>
 
-      {/* Outfield Needle-Punch Synthetic Perimeter Apron Track */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        scale={[field.semiMinorX + 3.2, field.semiMajorZ + 3.2, 1]}
-        position={[0, -0.04, 0]}
-        receiveShadow
-      >
-        <circleGeometry args={[1, 112]} />
+      {/* Outfield Needle-Punch Synthetic Perimeter Apron Ring (strictly outside turf edge — zero z-fighting!) */}
+      <mesh geometry={perimeterApronRingGeom} position={[0, -0.02, 0]} frustumCulled={false} receiveShadow>
         <meshStandardMaterial
           map={fieldPBR.apron.map}
           roughnessMap={fieldPBR.apron.roughnessMap}
@@ -471,15 +442,16 @@ export function PlayingField({ venue, timeOfDay, activeMatch }: PlayingFieldProp
       </mesh>
 
       {/* 30-Yard Inner Fielding Circle (lit chalk so shadows fall across it naturally) */}
-      <mesh geometry={thirtyYardGeom} receiveShadow>
+      <mesh geometry={thirtyYardGeom} position={[0, 0.05, 0]} frustumCulled={false} receiveShadow>
         <meshStandardMaterial color="#eef2f6" roughness={0.88} metalness={0.0} />
       </mesh>
 
       {/* Cohesive 11-Pitch Central Square (34.5m x 22.8m) with Cycle 2 Clay/Turf GLSL */}
       <mesh
-        position={[0, 0.02, 0]}
+        position={[0, 0.09, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         material={squareShaderMat.mat}
+        frustumCulled={false}
         receiveShadow
       >
         <planeGeometry args={[34.5, 22.8]} />
@@ -487,9 +459,10 @@ export function PlayingField({ venue, timeOfDay, activeMatch }: PlayingFieldProp
 
       {/* Central Match Pitch Strip: 20.12m long x 3.05m wide with Cycle 2 Rolled-Clay GLSL */}
       <mesh
-        position={[0, 0.036, 0]}
+        position={[0, 0.14, 0]}
         rotation={[-Math.PI / 2, 0, 0]}
         material={matchPitchShaderMat.mat}
+        frustumCulled={false}
         receiveShadow
       >
         <planeGeometry args={[field.pitchWidthMeters, field.pitchLengthMeters]} />
@@ -498,19 +471,20 @@ export function PlayingField({ venue, timeOfDay, activeMatch }: PlayingFieldProp
       {/* Crisp Lit White Batting / Bowling / Return / Wide Creases */}
       {[-1, 1].map((dir) => (
         <group key={dir}>
-          <mesh position={[0, 0.048, dir * halfPitch]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <mesh position={[0, 0.175, dir * halfPitch]} rotation={[-Math.PI / 2, 0, 0]} frustumCulled={false} receiveShadow>
             <planeGeometry args={[2.64, 0.065]} />
             <meshStandardMaterial color="#eef2f6" roughness={0.88} polygonOffset polygonOffsetFactor={-4} />
           </mesh>
-          <mesh position={[0, 0.048, dir * poppingOffset]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <mesh position={[0, 0.175, dir * poppingOffset]} rotation={[-Math.PI / 2, 0, 0]} frustumCulled={false} receiveShadow>
             <planeGeometry args={[3.66, 0.065]} />
             <meshStandardMaterial color="#eef2f6" roughness={0.88} polygonOffset polygonOffsetFactor={-4} />
           </mesh>
           {[-1.32, 1.32].map((xCrease, idx) => (
             <mesh
               key={idx}
-              position={[xCrease, 0.048, dir * (halfPitch + 0.1)]}
+              position={[xCrease, 0.175, dir * (halfPitch + 0.1)]}
               rotation={[-Math.PI / 2, 0, 0]}
+              frustumCulled={false}
               receiveShadow
             >
               <planeGeometry args={[0.065, 2.5]} />
@@ -534,6 +508,7 @@ export function PlayingField({ venue, timeOfDay, activeMatch }: PlayingFieldProp
         ref={boundaryCushionRef}
         geometry={cushionGeom}
         args={[undefined, undefined, 96]}
+        frustumCulled={false}
         castShadow
         receiveShadow
       >
@@ -559,10 +534,6 @@ export function PlayingField({ venue, timeOfDay, activeMatch }: PlayingFieldProp
           side={THREE.DoubleSide}
         />
       </mesh>
-
-      {/* Team Dugouts flanking the North Pavilion End */}
-      <TeamDugout position={[-18, 0, -(field.semiMajorZ - 3.5)]} rotationY={0.22} />
-      <TeamDugout position={[18, 0, -(field.semiMajorZ - 3.5)]} rotationY={-0.22} />
 
       {/* North & South Architectural Louvered Matte Sight Screens */}
       {sightScreens.map((screen) => {

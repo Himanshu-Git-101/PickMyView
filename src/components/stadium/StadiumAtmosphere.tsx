@@ -3,11 +3,101 @@ import * as THREE from 'three';
 import { useFrame } from '@react-three/fiber';
 import { ovalPoint } from '../../data/stadiums/seatGenerator';
 import { createStadiumCampusGroundMaterial } from '../../utils/stadiumShaders';
+import type { VenueWeatherState } from '../../services/weatherService';
 import type { TimeOfDay, VenueConfig } from '../../types/venue';
 
 interface StadiumAtmosphereProps {
   venue: VenueConfig;
   timeOfDay: TimeOfDay;
+  weather?: VenueWeatherState | null;
+}
+
+// GPU-driven 3D rain streaks (zero CPU vertex updates, tilted by live wind speed)
+const RAIN_VERTEX = /* glsl */ `
+  attribute float aPhase;
+  attribute float aSpeed;
+  attribute float aEnd;
+  uniform float uTime;
+  uniform float uHeight;
+  uniform vec2 uWindOffset;
+  varying float vAlpha;
+
+  void main() {
+    vec3 pos = position;
+    float fall = mod(aPhase + uTime * aSpeed, 1.0);
+    float yTop = (1.0 - fall) * uHeight;
+    float streakLen = 2.6 + aSpeed * 1.4;
+    pos.y = yTop - aEnd * streakLen;
+    pos.x += (fall * 14.0 + aEnd * 0.85) * uWindOffset.x;
+    pos.z += (fall * 14.0 + aEnd * 0.85) * uWindOffset.y;
+
+    vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
+    float dist = max(8.0, -mvPos.z);
+    float distFade = smoothstep(280.0, 26.0, dist);
+    float topFade = smoothstep(uHeight, uHeight - 18.0, pos.y);
+    float groundFade = smoothstep(-2.0, 4.0, pos.y);
+    vAlpha = distFade * topFade * groundFade * (aEnd > 0.5 ? 0.92 : 0.25);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const RAIN_FRAGMENT = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacity;
+  varying float vAlpha;
+
+  void main() {
+    gl_FragColor = vec4(uColor, clamp(vAlpha * uOpacity, 0.0, 0.85));
+  }
+`;
+
+function createRainGeometry(venue: VenueConfig): THREE.BufferGeometry {
+  const dropCount = 2400;
+  const positions = new Float32Array(dropCount * 2 * 3);
+  const phases = new Float32Array(dropCount * 2);
+  const speeds = new Float32Array(dropCount * 2);
+  const ends = new Float32Array(dropCount * 2);
+
+  const rx = venue.field.semiMinorX + venue.architecture.roofOuterRadialOffset + 24;
+  const rz = venue.field.semiMajorZ + venue.architecture.roofOuterRadialOffset + 24;
+
+  let seed = 41927;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  for (let i = 0; i < dropCount; i++) {
+    const theta = rand() * Math.PI * 2;
+    const r = Math.sqrt(rand());
+    const x = Math.sin(theta) * rx * r;
+    const z = -Math.cos(theta) * rz * r;
+    const phase = rand();
+    const speed = 0.58 + rand() * 0.36;
+
+    const i0 = i * 2;
+    const i1 = i * 2 + 1;
+    positions[i0 * 3] = x;
+    positions[i0 * 3 + 1] = 0;
+    positions[i0 * 3 + 2] = z;
+    positions[i1 * 3] = x;
+    positions[i1 * 3 + 1] = 0;
+    positions[i1 * 3 + 2] = z;
+
+    phases[i0] = phase;
+    phases[i1] = phase;
+    speeds[i0] = speed;
+    speeds[i1] = speed;
+    ends[i0] = 0;
+    ends[i1] = 1;
+  }
+
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geom.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  geom.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+  geom.setAttribute('aEnd', new THREE.BufferAttribute(ends, 1));
+  return geom;
 }
 
 const VOLUMETRIC_VERTEX = /* glsl */ `
@@ -42,15 +132,15 @@ const VOLUMETRIC_FRAGMENT = /* glsl */ `
 
   void main() {
     // Soft cylindrical edge falloff (delicate humid air scatter, zero harsh cone walls)
-    float fresnel = pow(abs(dot(vNormalView, vViewDir)), 2.45);
+    float fresnel = pow(max(abs(dot(vNormalView, vViewDir)), 1e-4), 2.45);
     float camDistFade = smoothstep(18.0, 65.0, vViewDepth);
     // Physically inspired axial attenuation: brightest near the LED lens (vUv.y ~ 1), diffusing toward turf
     float nearSource = smoothstep(1.0, 0.88, vUv.y);
-    float axialFalloff = pow(smoothstep(0.0, 0.92, vUv.y), 1.65);
+    float axialFalloff = pow(max(smoothstep(0.0, 0.92, vUv.y), 1e-4), 1.65);
     // Subtle drifting humid stadium air density modulation
     float mist = 0.84 + 0.16 * sin(vWorldPos.x * 0.055 + uTime * 0.35) * cos(vWorldPos.z * 0.055 - uTime * 0.28 + vWorldPos.y * 0.07);
-    vec3 col = mix(uColorEdge, uColorCore, pow(vUv.y, 1.4));
-    float alpha = fresnel * camDistFade * nearSource * axialFalloff * mist * uOpacity;
+    vec3 col = mix(uColorEdge, uColorCore, pow(max(vUv.y, 1e-4), 1.4));
+    float alpha = clamp(fresnel * camDistFade * nearSource * axialFalloff * mist * uOpacity, 0.0, 1.0);
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -240,13 +330,49 @@ function getSharedPromenadeTexture(): THREE.CanvasTexture {
   return sharedPromenadeTex;
 }
 
-export function StadiumAtmosphere({ venue, timeOfDay }: StadiumAtmosphereProps) {
+export function StadiumAtmosphere({ venue, timeOfDay, weather }: StadiumAtmosphereProps) {
   const isNight = timeOfDay === 'night';
+  const rainIntensity = weather?.rainIntensity ?? 0;
+  const isRaining = rainIntensity > 0.05;
+  const windKmh = weather?.windSpeedKmh ?? 9;
   const isTowerVenue = venue.floodlightStyle !== 'roof-ring-360';
   const isSixMast = venue.floodlightStyle === 'six-mast-towers';
   const towerCount = isSixMast ? 6 : 4;
   const beamsRef = useRef<THREE.InstancedMesh>(null);
   const bollardsRef = useRef<THREE.InstancedMesh>(null);
+
+  const rainGeom = useMemo(() => createRainGeometry(venue), [venue]);
+  const rainMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        vertexShader: RAIN_VERTEX,
+        fragmentShader: RAIN_FRAGMENT,
+        uniforms: {
+          uTime: { value: 0 },
+          uHeight: { value: 120 },
+          uWindOffset: { value: new THREE.Vector2(0.35, 0.14) },
+          uColor: { value: new THREE.Color('#dbeafe') },
+          uOpacity: { value: 0.42 },
+        },
+        transparent: true,
+        depthWrite: false,
+      }),
+    []
+  );
+
+  useEffect(() => {
+    const tilt = Math.min(1.8, windKmh / 18);
+    rainMat.uniforms.uWindOffset.value.set(tilt * 0.85, tilt * 0.35);
+    rainMat.uniforms.uColor.value.set(isNight ? '#dbeafe' : '#cbd5e1');
+    rainMat.uniforms.uOpacity.value = Math.min(0.68, 0.22 + rainIntensity * 0.48);
+  }, [isNight, rainIntensity, windKmh, rainMat]);
+
+  useEffect(() => {
+    return () => {
+      rainGeom.dispose();
+      rainMat.dispose();
+    };
+  }, [rainGeom, rainMat]);
 
   const volumetricMat = useMemo(
     () =>
@@ -338,10 +464,13 @@ export function StadiumAtmosphere({ venue, timeOfDay }: StadiumAtmosphereProps) 
 
   // Keep ShaderMaterials & BufferGeometries safe across React 19 StrictMode simulated remounts
 
-  // Animate subtle atmospheric air drift in volumetric beams and light particles
+  // Animate subtle atmospheric air drift in volumetric beams, light particles, and 3D rain
   useFrame((state) => {
-    if (!isNight) return;
     const t = state.clock.elapsedTime;
+    if (isRaining) {
+      rainMat.uniforms.uTime.value = t;
+    }
+    if (!isNight) return;
     volumetricMat.uniforms.uTime.value = t;
     motesMat.uniforms.uTime.value = t;
   });
@@ -467,6 +596,16 @@ export function StadiumAtmosphere({ venue, timeOfDay }: StadiumAtmosphereProps) 
           </sprite>
         ))}
 
+      {/* Live Weather 3D Falling Rain Streaks (GPU-Animated, Wind-Tilted) */}
+      {isRaining && (
+        <lineSegments
+          name="live-weather-rain"
+          geometry={rainGeom}
+          material={rainMat}
+          frustumCulled={false}
+        />
+      )}
+
       {/* Soft Circular Gaussian Atmospheric Light Particles Drifting in the Floodlight Cones */}
       {isNight && (
         <points
@@ -478,7 +617,7 @@ export function StadiumAtmosphere({ venue, timeOfDay }: StadiumAtmosphereProps) 
       )}
 
       {/* Warm Amber Illuminated Podium Promenade Bollards (Stadium Entrance Perimeter Only) */}
-      <instancedMesh ref={bollardsRef} args={[undefined, undefined, 56]}>
+      <instancedMesh ref={bollardsRef} args={[undefined, undefined, 56]} frustumCulled={false}>
         <cylinderGeometry args={[0.35, 0.45, 2.2, 8]} />
         <meshStandardMaterial
           color="#fef3c7"

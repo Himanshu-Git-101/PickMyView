@@ -238,6 +238,9 @@ function StandPlaque({
   onSelect,
 }: StandPlaqueProps) {
   const subtitle = `₹${minPriceINR.toLocaleString('en-IN')}+  ·  ${availableCount} AVAIL`;
+  const meshRef = useRef<THREE.Mesh>(null);
+  const matRef = useRef<THREE.MeshBasicMaterial>(null);
+  const posVec = useMemo(() => new THREE.Vector3(...position), [position]);
 
   const texture = useMemo(
     () => createStandPlaqueTexture(stand.shortName, subtitle, isHovered),
@@ -250,11 +253,25 @@ function StandPlaque({
     };
   }, [texture]);
 
+  // Smoothly fade & hide plaque whenever the camera orbits close to it so a 28m dark
+  // billboard NEVER blocks or blackens the camera lens during rotation/zoom
+  useFrame(({ camera }) => {
+    const mesh = meshRef.current;
+    const mat = matRef.current;
+    if (!mesh || !mat) return;
+    const dist = camera.position.distanceTo(posVec);
+    const fade = THREE.MathUtils.smoothstep(dist, 54, 82);
+    mat.opacity = fade;
+    mesh.visible = fade > 0.03;
+  });
+
   return (
     <Billboard position={position} follow lockX={false} lockY={false} lockZ={false}>
       <mesh
+        ref={meshRef}
         renderOrder={15}
         onPointerOver={(e) => {
+          if (matRef.current && matRef.current.opacity < 0.35) return;
           e.stopPropagation();
           document.body.style.cursor = 'pointer';
           onHover(true);
@@ -265,16 +282,19 @@ function StandPlaque({
           onHover(false);
         }}
         onClick={(e) => {
+          if (matRef.current && matRef.current.opacity < 0.35) return;
           e.stopPropagation();
           onSelect();
         }}
       >
-        <planeGeometry args={[28, 8.3]} />
+        <planeGeometry args={[26, 7.7]} />
         <meshBasicMaterial
+          ref={matRef}
           map={texture}
           transparent
+          opacity={1}
           depthWrite={false}
-          depthTest={false}
+          depthTest={true}
           toneMapped={false}
         />
       </mesh>
@@ -631,6 +651,7 @@ export function InstancedSeats({
 
   const popProgressRef = useRef<Float32Array>(new Float32Array(0));
   const hoverProgressRef = useRef<Float32Array>(new Float32Array(0));
+  const povHiddenRef = useRef<Uint8Array>(new Uint8Array(0));
   const dummyRef = useRef(new THREE.Object3D());
   const boundsDirtyRef = useRef(false);
 
@@ -701,6 +722,7 @@ export function InstancedSeats({
   useEffect(() => {
     popProgressRef.current = new Float32Array(seats.length);
     hoverProgressRef.current = new Float32Array(seats.length);
+    povHiddenRef.current = new Uint8Array(seats.length);
     const bracketMesh = bracketMeshRef.current;
     const backrestMesh = backrestMeshRef.current;
     const seatPanMesh = seatPanMeshRef.current;
@@ -759,8 +781,8 @@ export function InstancedSeats({
     hitboxMesh.computeBoundingSphere();
   }, [seats]);
 
-  // Hide passive companion chairs strictly on the focused stand during Block Focus
-  // so the fuller interactive selectable seats stand out clearly with zero clutter
+  // Hide passive companion chairs on the focused stand during Block Focus,
+  // and hide the active seat's own flanking companion chairs in Seat POV so looking left/right never clips
   useEffect(() => {
     const fillerMesh = fillerSeatsMeshRef.current;
     if (!fillerMesh) return;
@@ -769,7 +791,9 @@ export function InstancedSeats({
       const seat = seats[i];
       const [x, y, z] = seat.position;
       const yaw = seat.facingAngleRad;
-      const hideOnActive = cameraStage === 'block' && seat.standId === focusedStandId;
+      const hideOnActive =
+        (cameraStage === 'block' && seat.standId === focusedStandId) ||
+        (cameraStage === 'seat' && seat.id === selectedSeatId);
       const s = hideOnActive ? 0 : 0.96;
       const tx = Math.cos(yaw);
       const tz = -Math.sin(yaw);
@@ -785,7 +809,7 @@ export function InstancedSeats({
       fillerMesh.setMatrixAt(i * 2 + 1, dummy.matrix);
     }
     fillerMesh.instanceMatrix.needsUpdate = true;
-  }, [seats, cameraStage, focusedStandId]);
+  }, [seats, cameraStage, focusedStandId, selectedSeatId]);
 
   // Silky C1-smooth damped seat pop-up (stand wave + separate hover glide)
   useFrame((_, rawDelta) => {
@@ -820,10 +844,17 @@ export function InstancedSeats({
       const curPop = popArr[i];
       const curHover = hoverArr[i];
 
+      const isOwnPovSeat = cameraStage === 'seat' && seat.id === selectedSeatId;
+      const wasOwnPovSeat = povHiddenRef.current[i] === 1;
+      const povChanged = isOwnPovSeat !== wasOwnPovSeat;
+      if (povChanged) {
+        povHiddenRef.current[i] = isOwnPovSeat ? 1 : 0;
+      }
+
       const popDone = Math.abs(popTarget - curPop) < 0.0006;
       const hoverDone = Math.abs(hoverTarget - curHover) < 0.0006;
 
-      if (popDone && hoverDone) {
+      if (popDone && hoverDone && !povChanged) {
         if (curPop !== popTarget || curHover !== hoverTarget) {
           popArr[i] = popTarget;
           hoverArr[i] = hoverTarget;
@@ -855,7 +886,7 @@ export function InstancedSeats({
       // Prominent, wide, unmistakable selectable seats in Block Focus + bold hover glide-out
       const liftY = nextPop * (0.76 + rowNorm * 0.72) + nextHover * 0.98;
       const forward = nextPop * (0.64 + rowNorm * 0.62) + nextHover * 0.72;
-      const seatScale = 1 + nextPop * 0.44 + nextHover * 0.46;
+      const seatScale = isOwnPovSeat ? 0 : 1 + nextPop * 0.44 + nextHover * 0.46;
       const seatScaleX = seatScale * (1 + nextPop * 0.12);
 
       const px = bx + Math.sin(yaw) * forward;

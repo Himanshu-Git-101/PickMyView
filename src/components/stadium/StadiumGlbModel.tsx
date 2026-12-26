@@ -23,7 +23,7 @@ import {
   ProceduralStadiumBowl,
   roofHeightModAtV,
 } from './ProceduralStadiumBowl';
-import { ovalPoint } from '../../data/stadiums/seatGenerator';
+import { ovalPoint, tierHeightMod } from '../../data/stadiums/seatGenerator';
 import type {
   CameraStage,
   IplMatchFixture,
@@ -106,9 +106,10 @@ function getMidtierLedTexture(
  */
 function createMidTierLedRibbonGeometry(venue: VenueConfig): THREE.BufferGeometry {
   const segs = 144;
-  const rOff = venue.architecture.corporateRingRadialInner - 0.55;
-  const yBot = venue.architecture.corporateRingBaseY - 0.85;
-  const yTop = yBot + 0.78;
+  const clubTier = venue.tiers.find((t) => t.id === 'club');
+  const rOff = (clubTier?.radialStartMeters ?? venue.architecture.corporateRingRadialInner) - 0.64;
+  const yTop = (clubTier?.elevationStartMeters ?? venue.architecture.corporateRingBaseY + 0.5) - 0.12;
+  const yBot = yTop - 0.68;
 
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -124,7 +125,8 @@ function createMidTierLedRibbonGeometry(venue: VenueConfig): THREE.BufferGeometr
   }
   for (let i = 0; i < segs; i++) {
     const a = i * 2;
-    indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    // Outward normal faces INWARD toward center pitch (0, y, 0)
+    indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
   }
 
   const geom = new THREE.BufferGeometry();
@@ -210,20 +212,30 @@ function angularDistDeg(a: number, b: number): number {
   return Math.min(d, 360 - d);
 }
 
+function isAngleCoveredDeg(venue: VenueConfig, deg: number): boolean {
+  if (venue.architecture.hasFullRoofRing !== false) return true;
+  const ranges = venue.architecture.coveredAngleRangesDeg;
+  if (!ranges || ranges.length === 0) return false;
+  const norm = ((deg % 360) + 360) % 360;
+  return ranges.some(([startDeg, endDeg]) => {
+    const s = ((startDeg % 360) + 360) % 360;
+    const e = ((endDeg % 360) + 360) % 360;
+    return s <= e ? norm >= s && norm <= e : norm >= s || norm <= e;
+  });
+}
+
 /**
  * Builds an exterior architectural facade skirt cylinder for venues whose .glb
- * does not export a separate PodiumBase mesh (Wankhede, Chinnaswamy, Eden, Chepauk).
+ * does not export a separate PodiumBase mesh (Wankhede, Chinnaswamy, Eden, Chepauk, etc.).
+ * Respects per-angle bowl crest elevation and coveredAngleRangesDeg so open-air stands
+ * never sprout a tall blind wall above the top row.
  */
 function createExteriorFacadeGeometry(venue: VenueConfig): THREE.BufferGeometry {
   const segs = 112;
   const upperTier = venue.tiers[venue.tiers.length - 1];
   const rOuter = (upperTier?.radialEndMeters ?? venue.architecture.seatingDepthMeters) + 0.65;
   const yBot = -venue.architecture.podiumHeightMeters;
-  // Reach cleanly up to the roof eaves so no plain inner bowl backing shows above the facade cladding
-  const yTop = Math.max(
-    (upperTier?.elevationEndMeters ?? 32) + 1.2,
-    venue.architecture.roofOuterHeightY - 1.2
-  );
+  const baseCrest = upperTier?.elevationEndMeters ?? 30;
 
   const positions: number[] = [];
   const uvs: number[] = [];
@@ -231,7 +243,12 @@ function createExteriorFacadeGeometry(venue: VenueConfig): THREE.BufferGeometry 
 
   for (let i = 0; i <= segs; i++) {
     const u = i / segs;
+    const deg = (u * 360) % 360;
     const th = u * Math.PI * 2;
+    const bowlCrestY = baseCrest + tierHeightMod(venue, th, 1.0, 'upper') + 0.55;
+    const yTop = isAngleCoveredDeg(venue, deg)
+      ? Math.max(bowlCrestY, venue.architecture.roofOuterHeightY - 1.0)
+      : bowlCrestY;
     const [x0, , z0] = ovalPoint(rOuter, th, yBot, venue);
     const [x1, , z1] = ovalPoint(rOuter, th, yTop, venue);
     positions.push(x0, yBot, z0, x1, yTop, z1);
@@ -309,7 +326,7 @@ const DUPLICATE_FIELD_MESHES = new Set([
 ]);
 
 const STAND_FLOOR_KEYWORDS = ['Bowl', 'Cauldron'];
-const EXTERIOR_WALL_KEYWORDS = ['Podium', 'ClubHouse'];
+const EXTERIOR_WALL_KEYWORDS = ['Podium', 'ClubHouse', 'PavilionWall', 'HeritageWall'];
 const FASCIA_WALL_KEYWORDS = [
   'CorporateRing',
   'MidTierRing',
@@ -318,7 +335,7 @@ const FASCIA_WALL_KEYWORDS = [
   'ACBoxBand',
 ];
 const ROOF_MESH_KEYWORDS = ['Roof', 'Canopy', 'PTFE', 'Arch'];
-const STEEL_STRUCTURE_KEYWORDS = ['Columns', 'Steel', 'Piers', 'FourTowers'];
+const STEEL_STRUCTURE_KEYWORDS = ['Columns', 'Steel', 'Piers', 'FourTowers', 'Mast', 'Truss'];
 const RECEIVE_ONLY_KEYWORDS = ['Bowl', 'Cauldron', 'Podium', 'Aisles', 'Balustrade'];
 
 class GlbErrorBoundary extends Component<
@@ -455,19 +472,21 @@ function StadiumGlbMesh({
 
     for (let i = 0; i < pleatCount; i++) {
       const th = (i / pleatCount) * Math.PI * 2;
+      const deg = (i / pleatCount) * 360;
+      const nearScoreboard = scoreboardMounts.some((sb) => angularDistDeg(deg, sb.deg) <= 7.0);
       const hIn = roofHeightModAtV(venue, th, 0.0);
       const hMid = roofHeightModAtV(venue, th, 0.5);
       const hOut = roofHeightModAtV(venue, th, 1.0);
       pIn.set(...ovalPoint(roofInnerRadialOffset - 0.3, th, roofInnerHeightY - 0.45 + hIn, venue));
       pOut.set(...ovalPoint(roofOuterRadialOffset, th, roofOuterHeightY - 0.25 + hOut, venue));
 
-      // First half: radial tension cable
+      // First half: radial tension cable (skip inside scoreboard bays)
       dir.subVectors(pOut, pIn);
       const len = dir.length();
       mid.addVectors(pIn, pOut).multiplyScalar(0.5);
       dummy.position.copy(mid);
       dummy.quaternion.setFromUnitVectors(up, dir.normalize());
-      dummy.scale.set(1, len, 1);
+      dummy.scale.set(nearScoreboard ? 0 : 1, nearScoreboard ? 0 : len, nearScoreboard ? 0 : 1);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
 
@@ -484,12 +503,9 @@ function StadiumGlbMesh({
     mesh.computeBoundingSphere();
   }, [venue, pleatCount]);
 
-  // 2 sleek LED scoreboards: roof-crown mounted on full-ring stadiums, rear-gantry anchored on open-air stadiums
+  // Scoreboards: covered arcs hang cleanly BELOW the inner roof ring; open-sky arcs mount on rear-crest twin columns
   const scoreboardMounts = useMemo(() => {
     const upperTier = venue.tiers[venue.tiers.length - 1];
-    const rOff = hasFullRoofRing
-      ? venue.architecture.roofInnerRadialOffset + 1.5
-      : (upperTier?.radialEndMeters ?? venue.architecture.seatingDepthMeters) + 1.2;
     const rawAngles =
       venue.scoreboardAnglesDeg && venue.scoreboardAnglesDeg.length > 0
         ? venue.scoreboardAnglesDeg.slice(0, 2)
@@ -503,14 +519,18 @@ function StadiumGlbMesh({
         }
       }
       const th = (placedDeg * Math.PI) / 180;
-      const yPos = hasFullRoofRing
-        ? venue.architecture.roofInnerHeightY + 3.4 + roofHeightModAtV(venue, th, 0.0)
-        : (upperTier?.elevationEndMeters ?? 28) + 4.8;
+      const covered = isAngleCoveredDeg(venue, placedDeg);
+      const rOff = covered
+        ? venue.architecture.roofInnerRadialOffset + 2.2
+        : (upperTier?.radialEndMeters ?? venue.architecture.seatingDepthMeters) - 0.2;
+      const yPos = covered
+        ? venue.architecture.roofInnerHeightY + roofHeightModAtV(venue, th, 0.08) - 3.2
+        : (upperTier?.elevationEndMeters ?? 28) + tierHeightMod(venue, th, 1.0, 'upper') + 4.2;
       const pos = ovalPoint(rOff, th, yPos, venue);
       const rotY = Math.atan2(-pos[0], -pos[2]);
-      return { deg: placedDeg, pos, rotY };
+      return { deg: placedDeg, pos, rotY, covered };
     });
-  }, [venue, hasFullRoofRing]);
+  }, [venue]);
 
   useEffect(() => {
     return () => {
@@ -576,6 +596,7 @@ function StadiumGlbMesh({
     clone.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         const mesh = child as THREE.Mesh;
+        mesh.frustumCulled = false;
         if (DUPLICATE_FIELD_MESHES.has(mesh.name)) {
           mesh.visible = false;
           return;
@@ -584,13 +605,24 @@ function StadiumGlbMesh({
         const isReceiveOnly = RECEIVE_ONLY_KEYWORDS.some((kw) =>
           mesh.name.includes(kw)
         );
-        const isPagodaRoof = mesh.name.includes('PagodaRoof');
-        const isPagodaTrim = mesh.name.includes('PagodaTrim');
+        const isPagodaRoof =
+          mesh.name.includes('PagodaRoof') || mesh.name.includes('VIPPagodaRoof');
+        const isPagodaTrim =
+          mesh.name.includes('PagodaTrim') || mesh.name.includes('BrassBell');
+        const isCrimsonPillar = mesh.name.includes('CrimsonPillar');
+        const isMonasteryWhite = mesh.name.includes('MonasteryWhite');
+        const isSandstonePink =
+          mesh.name.includes('ChhatriDome') || mesh.name.includes('SandstonePink');
+        const isHeritageGreenRoof = mesh.name.includes('HeritageGreenRoof');
         const isSolarMesh = mesh.name.includes('Solar');
         const isRoofMesh =
           !isSolarMesh &&
           !isPagodaRoof &&
           !isPagodaTrim &&
+          !isCrimsonPillar &&
+          !isMonasteryWhite &&
+          !isSandstonePink &&
+          !isHeritageGreenRoof &&
           ROOF_MESH_KEYWORDS.some((kw) => mesh.name.includes(kw));
         const isBalustradeMesh = mesh.name.includes('Balustrade');
         const isStepNosingMesh =
@@ -682,7 +714,7 @@ function StadiumGlbMesh({
           // Glazed Himachali crimson-terracotta tiered Pagoda Pavilion roof (HPCA Dharamsala)
           mesh.material = new THREE.MeshStandardMaterial({
             color: '#9E2A2B',
-            roughness: 0.42,
+            roughness: 0.38,
             metalness: 0.12,
             envMapIntensity: 0.95,
             side: THREE.DoubleSide,
@@ -690,15 +722,63 @@ function StadiumGlbMesh({
           mesh.castShadow = true;
           mesh.receiveShadow = true;
         } else if (isPagodaTrim) {
-          // Brushed gold-brass Pagoda eaves & ridge ornament trim
+          // Brushed golden temple brass eaves, kalash finials & Eden brass bell trim
           mesh.material = new THREE.MeshStandardMaterial({
-            color: '#D4A034',
-            roughness: 0.34,
-            metalness: 0.72,
-            envMapIntensity: 1.4,
+            color: '#D8A63A',
+            roughness: 0.30,
+            metalness: 0.78,
+            envMapIntensity: 1.5,
             side: THREE.DoubleSide,
           });
           mesh.castShadow = false;
+          mesh.receiveShadow = true;
+        } else if (isCrimsonPillar) {
+          // Carved Tibetan/Himachali temple cinnabar-red pillars & crests
+          mesh.material = new THREE.MeshStandardMaterial({
+            color: '#88191E',
+            roughness: 0.45,
+            metalness: 0.08,
+            envMapIntensity: 0.9,
+            side: THREE.DoubleSide,
+          });
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        } else if (isMonasteryWhite) {
+          // Warm Tibetan monastery lime-stucco pavilion walls
+          const monMat = new THREE.MeshStandardMaterial({
+            color: '#F4EFE4',
+            roughness: 0.74,
+            metalness: 0.02,
+            envMapIntensity: 0.85,
+            side: THREE.DoubleSide,
+          });
+          concreteShaders.push(applyArchitecturalConcreteShader(monMat, 'wall', venue));
+          mesh.material = monMat;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        } else if (isSandstonePink) {
+          // Carved Jaipur Dholpur pink-terracotta sandstone (Sawai Mansingh Chhatris & Jharokhas)
+          const sandMat = new THREE.MeshStandardMaterial({
+            color: '#C87262',
+            roughness: 0.68,
+            metalness: 0.04,
+            envMapIntensity: 0.88,
+            side: THREE.DoubleSide,
+          });
+          concreteShaders.push(applyArchitecturalConcreteShader(sandMat, 'wall', venue));
+          mesh.material = sandMat;
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        } else if (isHeritageGreenRoof) {
+          // Colonial Eden Gardens / Assamese verdigris-forest green pitched roof
+          mesh.material = new THREE.MeshStandardMaterial({
+            color: '#1B5E3F',
+            roughness: 0.44,
+            metalness: 0.28,
+            envMapIntensity: 1.0,
+            side: THREE.DoubleSide,
+          });
+          mesh.castShadow = true;
           mesh.receiveShadow = true;
         } else if (isSolarMesh) {
           // Photovoltaic solar panel array on Chinnaswamy East roof
@@ -888,7 +968,7 @@ function StadiumGlbMesh({
           e.stopPropagation();
         }}
       />
-      {/* Flush 360° Mid-Tier Club Parapet Digital LED Ribbon (below club deck lip, zero seat occlusion) */}
+      {/* Flush 360° Mid-Tier Club Parapet Digital LED Ribbon (inward FrontSide only, high above Lower back rows) */}
       <mesh name={`midtier-led-${venue.referenceSlug}`} geometry={midTierLedGeom}>
         <meshStandardMaterial
           map={midTierLedTex}
@@ -897,7 +977,7 @@ function StadiumGlbMesh({
           emissiveIntensity={isNight ? 1.15 : 0.32}
           toneMapped={!isNight}
           roughness={0.32}
-          side={THREE.DoubleSide}
+          side={THREE.FrontSide}
         />
       </mesh>
       {/* Cycle 5: 3D Roof Inner Tension Ring, Catwalk Chord, Outer Compression Ring & Radial Cables (full-ring canopies only) */}
@@ -950,29 +1030,29 @@ function StadiumGlbMesh({
           </instancedMesh>
         </>
       )}
-      {/* Cycle 4: 2 High Roof-Crown / Rear-Gantry Broadcast LED Video Scoreboards */}
-      {scoreboardMounts.map(({ deg, pos, rotY }) => (
+      {/* Cycle 4: 2 Sleek Broadcast LED Video Scoreboards (hung cleanly below canopy or gantry-mounted in open sky) */}
+      {scoreboardMounts.map(({ deg, pos, rotY, covered }) => (
         <group
           key={`sb-${deg}`}
           position={pos}
-          rotation={[0.14, rotY, 0]}
+          rotation={[covered ? 0.08 : 0.04, rotY, 0]}
           name={`scoreboard-${deg}`}
         >
           {/* Steel display housing */}
           <mesh castShadow>
-            <boxGeometry args={[16.8, 7.0, 0.75]} />
+            <boxGeometry args={[13.6, 4.6, 0.65]} />
             <meshStandardMaterial color="#1a2230" roughness={0.46} metalness={0.62} />
           </mesh>
-          {/* Support steel struts anchoring down onto inner roof ring or rear bowl gantry */}
-          {[-6.2, 6.2].map((sx) => (
-            <mesh key={sx} position={[sx, hasFullRoofRing ? -4.1 : -5.6, -0.1]}>
-              <boxGeometry args={[0.55, hasFullRoofRing ? 2.2 : 5.4, 0.55]} />
+          {/* Top hanger struts under canopy, or bottom columns into rear parapet on open-sky bays */}
+          {[-4.8, 4.8].map((sx) => (
+            <mesh key={sx} position={[sx, covered ? 2.85 : -3.4, -0.08]}>
+              <boxGeometry args={[0.42, covered ? 1.5 : 3.0, 0.42]} />
               <meshStandardMaterial color="#334155" roughness={0.42} metalness={0.72} />
             </mesh>
           ))}
           {/* Inward-facing high-resolution LED video matrix */}
-          <mesh position={[0, 0, 0.4]}>
-            <planeGeometry args={[15.8, 6.2]} />
+          <mesh position={[0, 0, 0.35]}>
+            <planeGeometry args={[12.8, 4.0]} />
             <meshStandardMaterial
               map={scoreboardTex}
               emissiveMap={scoreboardTex}

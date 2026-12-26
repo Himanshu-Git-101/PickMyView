@@ -11,6 +11,52 @@ function formatINR(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`;
 }
 
+function computeEntryGate(standId: string, blockCode: string): string {
+  let hash = 0;
+  const key = `${standId}:${blockCode}`;
+  for (let i = 0; i < key.length; i++) {
+    hash = (hash * 31 + key.charCodeAt(i)) >>> 0;
+  }
+  return `Gate ${(hash % 8) + 1}`;
+}
+
+function downloadTicketPass(order: TicketOrder): void {
+  const firstSeat = order.seats[0];
+  const gate = computeEntryGate(firstSeat?.standId ?? 'stand', firstSeat?.blockCode ?? 'A');
+  const lines = [
+    '====================================================',
+    '            PICKMYVIEW - IPL 2027 E-PASS            ',
+    '====================================================',
+    `Booking Reference : ${order.bookingReference}`,
+    `Status            : CONFIRMED`,
+    `Match             : Match ${order.matchNumber} - ${order.matchTitle}`,
+    `Date & Time       : ${order.dateTimeLabel}`,
+    `Stadium           : ${order.venueName}, ${order.city}`,
+    `Entry Gate        : ${gate}`,
+    ...(order.attendeeName ? [`Pass Holder       : ${order.attendeeName}`] : []),
+    ...(order.attendeeContact ? [`Contact           : ${order.attendeeContact}`] : []),
+    '----------------------------------------------------',
+    'SEATS:',
+    ...order.seats.map(
+      (s, idx) =>
+        `  ${idx + 1}. ${s.standName} | ${s.tierName} | Block ${s.blockCode} | Row ${s.row} Seat ${s.seatNumber} (${formatINR(s.priceINR)})`
+    ),
+    '----------------------------------------------------',
+    `Total Paid        : ${formatINR(order.totalINR)}`,
+    `Issued At         : ${new Date(order.confirmedAtIso).toLocaleString('en-IN')}`,
+    '====================================================',
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${order.bookingReference}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
 /** Deterministic crisp inline SVG barcode matrix generated from the booking reference. */
 function PassBarcode({ reference }: { reference: string }) {
   const bars: { x: number; w: number }[] = [];
@@ -100,8 +146,12 @@ export function MyTicketsModal({
           ) : (
             orders.map((order) => {
               const firstSeat = order.seats[0];
+              const entryGate = computeEntryGate(
+                firstSeat?.standId ?? 'stand',
+                firstSeat?.blockCode ?? 'A'
+              );
               const seatLabels = order.seats
-                .map((s) => `R${s.row} S${s.seatNumber}`)
+                .map((s) => `${s.blockCode} R${s.row} S${s.seatNumber}`)
                 .join(', ');
               return (
                 <article
@@ -117,6 +167,9 @@ export function MyTicketsModal({
                         <span className="inline-block h-1.5 w-1.5 bg-[#15803D]" />
                         Confirmed
                       </span>
+                      <span className="text-[11px] font-semibold text-[#5E6472]">
+                        &middot; {entryGate}
+                      </span>
                     </div>
                     <span className="font-mono-num text-[11px] font-bold text-[#5E6472]">
                       {order.bookingReference}
@@ -131,14 +184,23 @@ export function MyTicketsModal({
                       <p className="mt-1 text-xs text-[#5E6472]">
                         {order.venueName}, {order.city} &middot; {order.dateTimeLabel}
                       </p>
+                      {order.attendeeName && (
+                        <p className="mt-1 text-xs font-medium text-[#111318]">
+                          Holder: {order.attendeeName}
+                          {order.attendeeContact ? ` (${order.attendeeContact})` : ''}
+                        </p>
+                      )}
 
                       <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 border-t border-[#E2E5EC] pt-3 text-xs sm:grid-cols-3">
                         <div>
                           <div className="text-[10px] font-semibold uppercase tracking-wide text-[#5E6472]">
-                            Stand
+                            Stand &amp; Tier
                           </div>
                           <div className="mt-0.5 font-semibold text-[#111318]">
                             {firstSeat?.standName ?? 'Stadium Stand'}
+                          </div>
+                          <div className="text-[11px] text-[#5E6472]">
+                            {firstSeat?.tierName ?? ''}
                           </div>
                         </div>
                         <div>
@@ -160,15 +222,24 @@ export function MyTicketsModal({
                       </div>
                     </div>
 
-                    <div className="flex flex-col items-start justify-between gap-3 border-t border-[#E2E5EC] pt-3 sm:items-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
+                    <div className="flex flex-col items-start justify-between gap-2.5 border-t border-[#E2E5EC] pt-3 sm:items-end sm:border-t-0 sm:border-l sm:pt-0 sm:pl-4">
                       <PassBarcode reference={order.bookingReference} />
-                      <button
-                        type="button"
-                        onClick={() => onViewSeatIn3D(order)}
-                        className="cursor-pointer rounded-[2px] border border-[#111318] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#111318]"
-                      >
-                        View My Seat in 3D
-                      </button>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => downloadTicketPass(order)}
+                          className="cursor-pointer rounded-[2px] border border-[#E2E5EC] bg-[#F5F6F8] px-2.5 py-1.5 text-xs font-semibold text-[#111318]"
+                        >
+                          Download Pass
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onViewSeatIn3D(order)}
+                          className="cursor-pointer rounded-[2px] border border-[#111318] bg-[#FFFFFF] px-3 py-1.5 text-xs font-semibold text-[#111318]"
+                        >
+                          View in 3D
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </article>

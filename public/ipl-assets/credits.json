@@ -1,0 +1,278 @@
+{
+  "logos": {
+    "mi": {
+      "fileTitle": "File:Mumbai Indians Logo.svg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/c/cd/Mumbai_Indians_Logo.svg/500px-Mumbai_Indians_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "width": 280,
+      "height": 176,
+      "bytes": 67388
+    },
+    "csk": {
+      "fileTitle": "File:Chennai Super Kings Logo.svg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/2/2b/Chennai_Super_Kings_Logo.svg/500px-Chennai_Super_Kings_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "width": 280,
+      "height": 231,
+      "bytes": 62371
+    },
+    "rcb": {
+      "fileTitle": "File:Royal Challengers Bengaluru Logo.svg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/d/d4/Royal_Challengers_Bengaluru_Logo.svg/500px-Royal_Challengers_Bengaluru_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "width": 197,
+      "height": 280,
+      "bytes": 62657
+    },
+    "gt": {
+      "fileTitle": "File:Gujarat Titans Logo.svg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/0/09/Gujarat_Titans_Logo.svg/500px-Gujarat_Titans_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "width": 280,
+      "height": 207,
+      "bytes": 43181
+    },
+    "kkr": {
+      "fileTitle": "File:Kolkata Knight Riders Logo.svg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/4/4c/Kolkata_Knight_Riders_Logo.svg/500px-Kolkata_Knight_Riders_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "width": 181,
+      "height": 280,
+      "bytes": 73880
+    },
+    "srh": {
+      "fileTitle": "File:Sunrisers Hyderabad Logo.svg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/5/51/Sunrisers_Hyderabad_Logo.svg/500px-Sunrisers_Hyderabad_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "width": 280,
+      "height": 211,
+      "bytes": 76549
+    },
+    "dc": {
+      "fileTitle": "File:Delhi Capitals.svg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/2/2f/Delhi_Capitals.svg/500px-Delhi_Capitals.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "width": 280,
+      "height": 280,
+      "bytes": 57494
+    },
+    "rr": {
+      "fileTitle": "File:This is the logo for Rajasthan Royals, a cricket team playing in the Indian Premier League (IPL).svg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/5/5c/This_is_the_logo_for_Rajasthan_Royals%2C_a_cricket_team_playing_in_the_Indian_Premier_League_%28IPL%29.svg/500px-This_is_the_logo_for_Rajasthan_Royals%2C_a_cricket_team_playing_in_the_Indian_Premier_League_%28IPL%29.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "width": 179,
+      "height": 280,
+      "bytes": 37501
+    },
+    "pbks": {
+      "fileTitle": "File:Punjab Kings Logo.svg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/d/d4/Punjab_Kings_Logo.svg/500px-Punjab_Kings_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "width": 218,
+      "height": 280,
+      "bytes": 55269
+    },
+    "lsg": {
+      "fileTitle": "File:Lucknow Super Giants Logo.svg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/en/thumb/3/34/Lucknow_Super_Giants_Logo.svg/500px-Lucknow_Super_Giants_Logo.svg.png?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+      "width": 280,
+      "height": 161,
+      "bytes": 43528
+    }
+  },
+  "captains": {
+    "mi": {
+      "name": "Hardik Pandya",
+      "wikipediaTitle": "Hardik Pandya",
+      "pageimage": "Hardik_Pandya_in_PMO_New_Delhi.jpg",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Hardik_Pandya_in_PMO_New_Delhi.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "centering": [
+        0.5,
+        0.14
+      ],
+      "width": 440,
+      "height": 520,
+      "bytes": 38386
+    },
+    "csk": {
+      "name": "Ruturaj Gaikwad",
+      "wikipediaTitle": "Ruturaj Gaikwad",
+      "pageimage": "Ruturaj_Gaikwad.jpeg",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/2/27/Ruturaj_Gaikwad.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "centering": [
+        0.5,
+        0.14
+      ],
+      "width": 440,
+      "height": 520,
+      "bytes": 44252
+    },
+    "rcb": {
+      "name": "Virat Kohli",
+      "wikipediaTitle": "Virat Kohli",
+      "pageimage": "Virat_Kohli_during_the_India_vs_Aus_4th_Test_match_at_Narendra_Modi_Stadium_on_09_March_2023.jpg",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Virat_Kohli_during_the_India_vs_Aus_4th_Test_match_at_Narendra_Modi_Stadium_on_09_March_2023.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "centering": [
+        0.5,
+        0.14
+      ],
+      "width": 440,
+      "height": 520,
+      "bytes": 39344
+    },
+    "gt": {
+      "name": "Shubman Gill",
+      "wikipediaTitle": "Shubman Gill",
+      "pageimage": "Shubman_Gill_2023_(cropped).jpg",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/3/34/Shubman_Gill_2023_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "centering": [
+        0.5,
+        0.14
+      ],
+      "width": 440,
+      "height": 520,
+      "bytes": 40466
+    },
+    "kkr": {
+      "name": "Ajinkya Rahane",
+      "wikipediaTitle": "Ajinkya Rahane",
+      "pageimage": "Ajinkya_Rahane_2016_(cropped).jpg",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/9/96/Ajinkya_Rahane_2016_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "centering": [
+        0.5,
+        0.14
+      ],
+      "width": 440,
+      "height": 520,
+      "bytes": 31579
+    },
+    "srh": {
+      "name": "Pat Cummins",
+      "wikipediaTitle": "Pat Cummins",
+      "pageimage": "RSA_vs_AUS_Day_1-47_(cropped).jpg",
+      "sourceUrl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/RSA_vs_AUS_Day_1-47_%28cropped%29.jpg/960px-RSA_vs_AUS_Day_1-47_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+      "centering": [
+        0.5,
+        0.14
+      ],
+      "width": 440,
+      "height": 520,
+      "bytes": 47069
+    },
+    "dc": {
+      "name": "Axar Patel",
+      "wikipediaTitle": "Axar Patel",
+      "pageimage": "Axar_Patel_in_PMO_New_Delhi.jpg",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Axar_Patel_in_PMO_New_Delhi.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "centering": [
+        0.5,
+        0.14
+      ],
+      "width": 440,
+      "height": 520,
+      "bytes": 33368
+    },
+    "rr": {
+      "name": "Sanju Samson",
+      "wikipediaTitle": "Sanju Samson",
+      "pageimage": "Sanju_Samson_in_PMO_New_Delhi.jpg",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/70/Sanju_Samson_in_PMO_New_Delhi.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "centering": [
+        0.5,
+        0.14
+      ],
+      "width": 440,
+      "height": 520,
+      "bytes": 43440
+    },
+    "pbks": {
+      "name": "Shreyas Iyer",
+      "wikipediaTitle": "Shreyas Iyer",
+      "pageimage": "Shreyas_Iyer_snapped_at_the_airport_(Cropped).jpg",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ae/Shreyas_Iyer_snapped_at_the_airport_%28Cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "centering": [
+        0.5,
+        0.14
+      ],
+      "width": 440,
+      "height": 520,
+      "bytes": 54556
+    },
+    "lsg": {
+      "name": "Rishabh Pant",
+      "wikipediaTitle": "Rishabh Pant",
+      "pageimage": "Rishabh_Pant.jpg",
+      "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/7/77/Rishabh_Pant.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+      "centering": [
+        0.5,
+        0.14
+      ],
+      "width": 440,
+      "height": 520,
+      "bytes": 33034
+    }
+  },
+  "cutouts_2027": {
+    "mi": {
+      "captain": "Rohit Sharma",
+      "sourceUrl": "https://documents.iplt20.com/ipl/IPLHeadshot2025/6.png",
+      "width": 533,
+      "height": 680,
+      "bytes": 494228
+    },
+    "csk": {
+      "captain": "Ruturaj Gaikwad",
+      "sourceUrl": "https://documents.iplt20.com/ipl/IPLHeadshot2025/102.png",
+      "width": 496,
+      "height": 680,
+      "bytes": 417180
+    },
+    "rcb": {
+      "captain": "Rajat Patidar",
+      "sourceUrl": "https://documents.iplt20.com/ipl/IPLHeadshot2025/597.png",
+      "width": 487,
+      "height": 680,
+      "bytes": 405039
+    },
+    "gt": {
+      "captain": "Shubman Gill",
+      "sourceUrl": "https://documents.iplt20.com/ipl/IPLHeadshot2025/62.png",
+      "width": 522,
+      "height": 680,
+      "bytes": 536109
+    },
+    "kkr": {
+      "captain": "Ben Stokes",
+      "sourceUrl": "https://www.kkr.in/static-assets/images/players/10130.png?v=112.15",
+      "width": 451,
+      "height": 680,
+      "bytes": 348897
+    },
+    "srh": {
+      "captain": "Pat Cummins",
+      "sourceUrl": "https://documents.iplt20.com/ipl/IPLHeadshot2025/33.png",
+      "width": 511,
+      "height": 680,
+      "bytes": 530916
+    },
+    "dc": {
+      "captain": "KL Rahul",
+      "sourceUrl": "https://www.iplt20.com/api/team-assets?pathname=player/8903/1396/20451.png&brand=ipl",
+      "width": 472,
+      "height": 680,
+      "bytes": 471793
+    },
+    "rr": {
+      "captain": "Riyan Parag",
+      "sourceUrl": "https://documents.iplt20.com/ipl/IPLHeadshot2025/189.png",
+      "width": 443,
+      "height": 680,
+      "bytes": 415280
+    },
+    "pbks": {
+      "captain": "Shreyas Iyer",
+      "sourceUrl": "https://documents.iplt20.com/ipl/IPLHeadshot2025/12.png",
+      "width": 552,
+      "height": 680,
+      "bytes": 516355
+    },
+    "lsg": {
+      "captain": "Nicholas Pooran",
+      "sourceUrl": "https://documents.iplt20.com/ipl/IPLHeadshot2025/136.png",
+      "width": 600,
+      "height": 678,
+      "bytes": 603593
+    }
+  }
+}
